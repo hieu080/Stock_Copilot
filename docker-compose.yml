@@ -1,4 +1,4 @@
-﻿services:
+services:
   stock-postgres:
     image: postgres:16-alpine
     container_name: stock-copilot-postgres
@@ -25,6 +25,8 @@
       dockerfile: Dockerfile
     container_name: stock-copilot-app
     restart: unless-stopped
+    ports:
+      - "8888:8888"
     depends_on:
       stock-postgres:
         condition: service_healthy
@@ -41,6 +43,14 @@
       AI_BRIDGE_URL: "http://host.docker.internal:9998"
       SCANNER_INTERVAL: 60
       TZ: Asia/Ho_Chi_Minh
+
+  stock-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: stock-copilot-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token eyJhIjoiOGM3NzM0NWMzMjYyOTI4MGE1ZjNmOTRjMzYwYjNiNmQiLCJ0IjoiYmUxYmYzMjctZWE5MS00ZTc0LTk2MDktODRmNzBmODEyYWVjIiwicyI6Ik5UZ3pObU13WVdNdE9EbGlPUzAwT1dabExUa3laR1F0T1RnMk1qRXpaVFl4TjJSbSJ9
+    depends_on:
+      - stock-copilot-app
 
 volumes:
   stock_copilot_pgdata:

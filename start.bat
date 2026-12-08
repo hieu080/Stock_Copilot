@@ -1,4 +1,4 @@
-﻿@echo off
+@echo off
 chcp 65001 >nul
 title Stock Copilot - Khoi Dong He Thong
 echo ====================================================================
@@ -7,17 +7,7 @@ echo ====================================================================
 echo.
 
 echo [1/3] Kiem tra va khoi chay AI Host Bridge (Cache-Guard)...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& {
-    $port = 9998
-    $active = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
-    if (-not $active) {
-        Write-Host 'Khoi dong tien trinh AI Host Bridge tren cong 9998...' -ForegroundColor Cyan
-        Start-Process powershell -ArgumentList '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"\"%~dp0engine\stock_ai_bridge.ps1\"\"'
-        Start-Sleep -Seconds 2
-    } else {
-        Write-Host 'AI Host Bridge da san sang tren cong 9998.' -ForegroundColor Green
-    }
-}"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$port = 9998; $active = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue; if (-not $active) { Write-Host 'Khoi dong tien trinh AI Host Bridge tren cong 9998...' -ForegroundColor Cyan; $f = (Resolve-Path '%~dp0engine\stock_ai_bridge.ps1').Path; Start-Process powershell.exe -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $f); Start-Sleep -Seconds 3 } else { Write-Host 'AI Host Bridge da san sang tren cong 9998.' -ForegroundColor Green }"
 
 echo.
 echo [2/3] Khoi dong cac Container Docker (Database + Bot + Scanner)...

@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Copilot — Nền tảng Phân tích & Dự phóng Nến</title>
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #182235;
+      --surface-hover: #1f2b42;
+      --border: #243047;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --radius: 10px;
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #2c3b57 transparent;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #2c3b57;
+      border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 1. HEADER */
+    header {
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .header-search {
+      display: flex;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 10px;
+      gap: 8px;
+      width: 280px;
+    }
+
+    .header-search:focus-within {
+      border-color: var(--accent);
+    }
+
+    .header-search input {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 7px 0;
+      font-size: 13px;
+      width: 100%;
+      outline: none;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    /* MAIN SHELL: NAV + BODY + CHAT WINDOW */
+    .shell {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 220px 1fr 350px;
+      min-height: 0;
+      transition: grid-template-columns 0.2s ease;
+    }
+
+    .shell.chat-collapsed {
+      grid-template-columns: 220px 1fr 0px;
+    }
+
+    /* 2. NAV */
+    nav {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px 10px;
+      gap: 4px;
+      overflow-y: auto;
+    }
+
+    .nav-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 8px 10px 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: 1px solid transparent;
+    }
+
+    .nav-item:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.25);
+      font-weight: 600;
+    }
+
+    .nav-item svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    /* 3. BODY */
+    main.body-area {
+      background: var(--bg);
+      overflow-y: auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .view-section {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .view-section.active {
+      display: flex;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    select,
+    button.btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    button.btn-primary {
+      background: var(--accent);
+      color: #06121f;
+      border-color: var(--accent);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button.btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    button.btn-ghost {
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+
+    button.btn-ghost:hover {
+      color: var(--text);
+      border-color: var(--text-muted);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .up {
+      color: var(--green);
+    }
+
+    .down {
+      color: var(--red);
+    }
+
+    .neutral {
+      color: var(--amber);
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 13.5px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot-line {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    #chart-container {
+      width: 100%;
+      height: 400px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    tr.clickable:hover {
+      background: var(--surface-2);
+      cursor: pointer;
+    }
+
+    /* 4. CHAT WINDOW */
+    aside.chat-window {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .context-badge {
+      font-size: 11px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .msg {
+      padding: 10px 12px;
+      border-radius: 10px;
+      max-width: 92%;
+      word-wrap: break-word;
+    }
+
+    .msg.user {
+      background: #2563eb;
+      color: #fff;
+      align-self: flex-end;
+      border-bottom-right-radius: 3px;
+    }
+
+    .msg.bot {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      align-self: flex-start;
+      border-bottom-left-radius: 3px;
+    }
+
+    .chat-input-area {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-input-area input {
+      flex: 1;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .chat-input-area input:focus {
+      border-color: var(--accent);
+    }
+
+    @media (max-width: 1150px) {
+      .shell {
+        grid-template-columns: 200px 1fr;
+      }
+
+      aside.chat-window {
+        display: none;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    /* TOOLTIP */
+    #global-tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      background: #0f172a;
+      color: #f1f5f9;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 12px;
+      line-height: 1.45;
+      max-width: 280px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      display: none;
+    }
+    .tip-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.5);
+      cursor: help;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 1. HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+          <polyline points="16 7 22 7 22 13"></polyline>
+        </svg>
+      </div>
+      <span>STOCK COPILOT</span>
+    </div>
+
+    <div class="header-search">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#94a3b8" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input id="ticker-input" type="text" value="FPT" maxlength="5" placeholder="Nhập mã CP (VD: FPT)..."
+        onkeydown="if(event.key==='Enter'){ switchView('chart'); loadChart(); }" />
+    </div>
+
+    <div class="header-right">
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span>AI Engine (agy:9998)</span>
+      </div>
+      <button class="btn-ghost" onclick="toggleChat()">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>Trợ lý AI</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- SHELL: NAV + BODY + CHAT -->
+  <div class="shell" id="app-shell">
+    <!-- 2. NAV -->
+    <nav>
+      <div class="nav-label">Phân tích</div>
+      <div class="nav-item" data-view="dashboard" onclick="switchView('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+        </svg>
+        <span>Tổng quan</span>
+      </div>
+      <div class="nav-item active" data-view="chart" onclick="switchView('chart')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="M9 5v4"></path>
+          <rect x="7" y="9" width="4" height="6" rx="1"></rect>
+          <path d="M9 15v4"></path>
+          <path d="M17 3v2"></path>
+          <rect x="15" y="5" width="4" height="8" rx="1"></rect>
+          <path d="M17 13v6"></path>
+          <path d="M3 20h18"></path>
+        </svg>
+        <span>Biểu đồ & Dự phóng</span>
+      </div>
+      <div class="nav-item" data-view="scanner" onclick="switchView('scanner')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <circle cx="12" cy="12" r="4"></circle>
+          <line x1="12" y1="3" x2="12" y2="12"></line>
+        </svg>
+        <span>Radar Tín hiệu</span>
+      </div>
+
+      <div class="nav-label" style="margin-top:10px;">Quản lý</div>
+      <div class="nav-item" data-view="watchlist" onclick="switchView('watchlist')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round">
+          <polygon
+            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+          </polygon>
+        </svg>
+        <span>Danh sách theo dõi</span>
+      </div>
+      <div class="nav-item" data-view="portfolio" onclick="switchView('portfolio')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+        </svg>
+        <span>Danh mục & Sổ lệnh</span>
+      </div>
+      <div class="nav-label" style="margin-top:10px;">Hỗ trợ</div>
+      <div class="nav-item" data-view="glossary" onclick="switchView('glossary')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        <span>Chú thích & Thuật ngữ</span>
+      </div>
+    </nav>
+
+    <!-- 3. BODY -->
+    <main class="body-area">
+      <!-- VIEW: CHART & PATTERN FORECAST -->
+      <section id="view-chart" class="view-section active">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <label style="font-size:12.5px;color:var(--text-muted);">Lịch sử:
+              <select id="days-select">
+                <option value="730">2 năm</option>
+                <option value="1825" selected>5 năm</option>
+                <option value="3650">10 năm</option>
+              </select>
+            </label>
+            <label style="font-size:12.5px;color:var(--text-muted);">Mẫu nến:
+              <select id="window-select">
+                <option value="10">10 phiên</option>
+                <option value="15" selected>15 phiên</option>
+                <option value="20">20 phiên</option>
+              </select>
+            </label>
+            <label style="font-size:12.5px;color:var(--text-muted);">Dự phóng:
+              <select id="forecast-select">
+                <option value="5">T+5</option>
+                <option value="10" selected>T+10</option>
+                <option value="15">T+15</option>
+              </select>
+            </label>
+            <label style="font-size:12.5px;color:var(--text-muted);">Phạm vi:
+              <select id="scope-select">
+                <option value="self" selected>Chính mã này</option>
+                <option value="sector">Cùng ngành</option>
+              </select>
+            </label>
+            <label style="font-size:12.5px;color:var(--text-muted);">Top mẫu:
+              <input id="topk-input" type="number" min="3" max="50" value="10"
+                style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 8px;border-radius:7px;font-size:13px;width:62px;" />
+            </label>
+            <label
+              style="font-size:12.5px;color:var(--text-muted);display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+              <input id="regime-checkbox" type="checkbox" checked
+                style="accent-color:var(--accent);width:14px;height:14px;" />
+              Lọc theo VN-Index
+            </label>
+          </div>
+          <div class="toolbar-group">
+            <button class="btn-ghost" onclick="resetZoom()">Toàn cảnh</button>
+            <button class="btn btn-primary" onclick="loadChart()">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              Phân tích & Dự phóng
+            </button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="card">
+            <div class="stat-label">Giá đóng cửa gần nhất</div>
+            <div class="stat-val" id="stat-price">--</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Xác suất tăng (T+5 / T+10)</div>
+            <div class="stat-val" id="stat-prob">--</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Kỳ vọng TB (T+5 / T+10)</div>
+            <div class="stat-val" id="stat-ret">--</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Độ tương đồng mẫu nến</div>
+            <div class="stat-val neutral" id="stat-sim">--</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="chart-header">
+            <strong id="chart-title">Đang tải biểu đồ...</strong>
+            <div class="legend">
+              <span><i class="dot-line" style="background:#38bdf8;"></i>Dự phóng TB</span>
+              <span><i class="dot-line" style="background:#22c55e;"></i>Tích cực (Bull)</span>
+              <span><i class="dot-line" style="background:#ef4444;"></i>Thận trọng (Bear)</span>
+            </div>
+          </div>
+          <div id="chart-container"></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong id="analogues-title" style="font-size:13.5px;">Top 10 Mô hình nến tương đương trong lịch sử</strong>
+            <span style="font-size:12px;color:var(--text-muted);">Click từng dòng để đối chiếu trên đồ thị</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Mã CP</th>
+                <th>Giai đoạn tương đồng</th>
+                <th>Độ giống</th>
+                <th>Biến động T+5</th>
+                <th>Biến động T+10</th>
+              </tr>
+            </thead>
+            <tbody id="analogues-body">
+              <tr>
+                <td colspan="6" style="color:var(--text-muted);">Đang phân tích...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW: WATCHLIST -->
+      <section id="view-watchlist" class="view-section">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <strong style="font-size:14px;">Danh sách theo dõi (Watchlist)</strong>
+          </div>
+          <div class="toolbar-group">
+            <input id="wl-add-input" type="text" maxlength="5" placeholder="Thêm mã (VD: PVD)"
+              style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:13px;width:150px;text-transform:uppercase;" />
+            <button class="btn btn-primary" onclick="addWatchlistItem()">Thêm mã</button>
+          </div>
+        </div>
+        <div id="watchlist-table-box"
+          style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;color:var(--text-muted);font-size:13px;">
+          Đang tải...</div>
+      </section>
+
+      <!-- VIEW: PORTFOLIO -->
+      <section id="view-portfolio" class="view-section">
+        <div class="card">
+          <div
+            style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <h3 style="font-size:14px;">Quản lý Quỹ & Tiền mặt</h3>
+            <div class="toolbar-group">
+              <input id="new-fund-name" type="text" placeholder="Tên quỹ mới..."
+                style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:13px;width:150px;" />
+              <button class="btn btn-primary" onclick="createFund()">Thêm quỹ</button>
+            </div>
+          </div>
+          <div id="funds-cards" class="stats-grid" style="margin-bottom:12px;"></div>
+          <div class="toolbar-group" style="border-top:1px solid var(--border);padding-top:10px;">
+            <span style="font-size:12.5px;color:var(--text-muted);">Nạp / Rút tiền:</span>
+            <select id="cash-fund"></select>
+            <select id="cash-action">
+              <option value="DEPOSIT">Nạp tiền</option>
+              <option value="WITHDRAW">Rút tiền</option>
+            </select>
+            <input id="cash-amount" type="number" placeholder="Số tiền (VND)"
+              style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:13px;width:160px;" />
+            <button class="btn btn-primary" onclick="submitCashFlow()">Xác nhận</button>
+            <span id="cash-msg" style="font-size:12.5px;"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:14px;margin-bottom:10px;">Ghi nhận lệnh giao dịch mới</h3>
+          <div class="toolbar-group">
+            <select id="tr-fund"></select>
+            <select id="tr-action">
+              <option value="BUY">MUA (BUY)</option>
+              <option value="SELL">BÁN (SELL)</option>
+            </select>
+            <input id="tr-ticker" type="text" maxlength="5" placeholder="Mã CP"
+              style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:13px;width:90px;text-transform:uppercase;" />
+            <input id="tr-qty" type="number" placeholder="Số lượng"
+              style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:13px;width:110px;" />
+            <input id="tr-price" type="number" placeholder="Giá (VND)"
+              style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:13px;width:130px;" />
+            <button class="btn btn-primary" onclick="submitTrade()">Lưu lệnh</button>
+          </div>
+          <div id="tr-msg" style="font-size:12.5px;margin-top:8px;color:var(--text-muted);"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:14px;margin-bottom:10px;">Danh mục nắm giữ (Tổng hợp)</h3>
+          <div id="portfolio-container" style="color:var(--text-muted);font-size:13px;">Đang tải...</div>
+        </div>
+
+        <div class="card">
+          <div
+            style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <h3 style="font-size:14px;">Sổ lệnh chi tiết (Lịch sử từng lần Mua / Bán)</h3>
+            <div class="toolbar-group">
+              <input id="filter-trade-ticker" type="text" maxlength="5" placeholder="Lọc mã CP..."
+                oninput="renderTradesHistory()"
+                style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:5px 9px;border-radius:7px;font-size:12.5px;width:110px;text-transform:uppercase;" />
+              <select id="filter-trade-action" onchange="renderTradesHistory()"
+                style="font-size:12.5px;padding:5px 9px;">
+                <option value="ALL">Tất cả chiều</option>
+                <option value="BUY">Chỉ MUA (BUY)</option>
+                <option value="SELL">Chỉ BÁN (SELL)</option>
+              </select>
+            </div>
+          </div>
+          <div id="trades-history-container" style="color:var(--text-muted);font-size:13px;">Đang tải...</div>
+        </div>
+      </section>
+
+      <!-- VIEW: DASHBOARD -->
+      <section id="view-dashboard" class="view-section">
+        <div class="stats-grid">
+          <div class="card">
+            <div class="stat-label">Tổng Tài sản ròng (NAV)</div>
+            <div class="stat-val" id="dash-nav">--</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Tổng Sức mua khả dụng</div>
+            <div class="stat-val" id="dash-cash">--</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Lãi / Lỗ tổng</div>
+            <div class="stat-val" id="dash-pnl">--</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Lãi / Lỗ trong ngày</div>
+            <div class="stat-val" id="dash-daily-pnl">--</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="card">
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:6px;">Nhịp đập thị trường chung (VN30)</div>
+            <div id="dash-regime-badge" style="font-size:17px;font-weight:700;margin-bottom:6px;">Đang đánh giá...</div>
+            <div id="dash-regime-advice" style="font-size:12.5px;color:var(--text-muted);line-height:1.45;"></div>
+          </div>
+          <div class="card">
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">Phân bổ vốn hiện tại</div>
+            <div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--surface-2);margin-bottom:8px;">
+              <div id="bar-cash" style="background:var(--accent);width:50%;transition:width 0.3s;"></div>
+              <div id="bar-stock" style="background:var(--green);width:50%;transition:width 0.3s;"></div>
+            </div>
+            <div id="dash-alloc-legend" style="display:flex;justify-content:space-between;font-size:12.5px;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div>
+              <strong style="font-size:14px;">Cơ hội & Cảnh báo nổi bật hôm nay</strong>
+              <span style="font-size:12px;color:var(--text-muted);margin-left:8px;">Chỉ lọc các mã có dòng tiền đột biến hoặc mẫu hình nến rõ ràng</span>
+            </div>
+            <button class="btn-ghost" onclick="loadScanner()">Làm mới</button>
+          </div>
+          <div id="dash-scanner-preview" style="font-size:13px;color:var(--text-muted);">Đang quét tín hiệu...</div>
+        </div>
+      </section>
+
+      <!-- VIEW: GLOSSARY -->
+      <section id="view-glossary" class="view-section">
+        <div class="toolbar">
+          <strong style="font-size:14px;">Chú thích & Giải thích Thuật ngữ</strong>
+          <input id="glossary-search" type="text" placeholder="Tìm thuật ngữ (VD: NAV, Pinbar, T+5)..." oninput="renderGlossary()" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:13px;width:260px;" />
+        </div>
+        <div id="glossary-container" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;"></div>
+      </section>
+
+      <!-- VIEW: SCANNER -->
+      <section id="view-scanner" class="view-section">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <strong style="font-size:14px;">Radar Quét Tín hiệu Nến & Dòng tiền</strong>
+            <span id="scanner-status" style="font-size:12px;color:var(--text-muted);"></span>
+          </div>
+          <div class="toolbar-group">
+            <label
+              style="font-size:12.5px;color:var(--text-muted);display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+              <input id="auto-scan-checkbox" type="checkbox" checked
+                style="accent-color:var(--accent);width:14px;height:14px;" />
+              Auto-Scan (60s trong giờ GD)
+            </label>
+            <button class="btn btn-primary" onclick="loadScanner()">Quét thị trường ngay</button>
+          </div>
+        </div>
+        <div class="card">
+          <div id="scanner-table-box" style="font-size:13px;color:var(--text-muted);">Đang quét dữ liệu...</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 4. CHAT WINDOW -->
+    <aside class="chat-window">
+      <div class="chat-header">
+        <span>Stock Copilot AI</span>
+        <span class="context-badge" id="chat-context-badge">FPT</span>
+      </div>
+      <div class="chat-messages" id="chat-messages">
+        <div class="msg bot">
+          Chào anh Phan! Em đã đồng bộ với dữ liệu biểu đồ và mô hình nến tương đương. Anh có thể hỏi em về tâm lý
+          cung–cầu hoặc chiến lược giải ngân cho mã đang xem.
+        </div>
+      </div>
+      <div class="chat-input-area">
+        <input id="chat-input" type="text" placeholder="Hỏi AI về mã đang xem..."
+          onkeydown="if(event.key==='Enter') sendChat()" />
+        <button class="btn btn-primary" onclick="sendChat()" style="padding:8px 12px;">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <div id="global-tooltip"></div>
+  <div id="login-overlay" style="position:fixed;inset:0;z-index:10000;background:rgba(9,13,22,0.96);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
+    <div class="card" style="width:340px;padding:24px;display:flex;flex-direction:column;gap:14px;">
+      <div style="text-align:center;">
+        <div style="font-size:18px;font-weight:700;color:var(--accent);">STOCK COPILOT</div>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">Đăng nhập để truy cập hệ thống</div>
+      </div>
+      <input id="login-user" type="text" placeholder="Tài khoản" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13.5px;outline:none;" />
+      <input id="login-pass" type="password" placeholder="Mật khẩu" onkeydown="if(event.key==='Enter') doLogin()" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13.5px;outline:none;" />
+      <div id="login-err" style="font-size:12px;color:var(--red);min-height:16px;"></div>
+      <button class="btn btn-primary" style="justify-content:center;padding:10px;" onclick="doLogin()">Đăng nhập</button>
+    </div>
+  </div>
+  <script>
+    let chart, candleSeries, meanSeries, bullSeries, bearSeries;
+    let currentTicker = "FPT";
+    let currentPatternSummary = null;
+    let chatHistory = [];
+    let tickerInfoMap = {};
+
+    // Global Tooltip handler
+    const tooltipEl = document.getElementById("global-tooltip");
+    document.addEventListener("mouseover", (e) => {
+      const target = e.target.closest("[data-tip]");
+      if (target) {
+        tooltipEl.innerHTML = target.getAttribute("data-tip");
+        tooltipEl.style.display = "block";
+      } else {
+        const tkEl = e.target.closest("[data-ticker]");
+        if (tkEl) {
+          const tk = tkEl.getAttribute("data-ticker");
+          const info = tickerInfoMap[tk];
+          tooltipEl.innerHTML = info
+            ? `<strong>${tk}</strong> — ${info.company_name}<br/><span style="color:#94a3b8;">Ngành: ${info.sector}</span>`
+            : `<strong>${tk}</strong>`;
+          tooltipEl.style.display = "block";
+        }
+      }
+    });
+    document.addEventListener("mousemove", (e) => {
+      if (tooltipEl.style.display === "block") {
+        const x = Math.min(e.clientX + 14, window.innerWidth - 295);
+        const y = Math.min(e.clientY + 14, window.innerHeight - 100);
+        tooltipEl.style.left = x + "px";
+        tooltipEl.style.top = y + "px";
+      }
+    });
+    document.addEventListener("mouseout", (e) => {
+      if (e.target.closest("[data-tip]") || e.target.closest("[data-ticker]")) {
+        tooltipEl.style.display = "none";
+      }
+    });
+
+    const GLOSSARY_DATA = [
+      { group: "Quản lý Quỹ & Tài sản", term: "Tài sản ròng (NAV)", desc: "Tổng giá trị thực tế của quỹ tại thời điểm hiện tại = Sức mua + Chờ khớp + Giá trị danh mục cổ phiếu." },
+      { group: "Quản lý Quỹ & Tài sản", term: "Sức mua", desc: "Số tiền mặt khả dụng đang nằm trong quỹ, có thể dùng để đặt lệnh mua cổ phiếu ngay." },
+      { group: "Quản lý Quỹ & Tài sản", term: "Giá trị danh mục", desc: "Tổng giá trị của toàn bộ cổ phiếu đang nắm giữ nếu bán theo giá thị trường hiện tại." },
+      { group: "Quản lý Quỹ & Tài sản", term: "Lãi / Lỗ trong ngày", desc: "Số tiền tăng hoặc giảm hôm nay so với giá đóng cửa hôm qua của các cổ phiếu đang giữ." },
+      { group: "Mô hình Nến & Dự phóng AI", term: "Mẫu nến (10 / 15 / 20 phiên)", desc: "Số lượng phiên giao dịch gần nhất dùng làm khuôn mẫu để tìm các giai đoạn tương tự trong lịch sử." },
+      { group: "Mô hình Nến & Dự phóng AI", term: "T+5 / T+10 / T+15", desc: "Số phiên giao dịch tiếp theo tính từ hôm nay (T+5 ≈ 1 tuần, T+10 ≈ 2 tuần, T+15 ≈ 3 tuần)." },
+      { group: "Mô hình Nến & Dự phóng AI", term: "Độ tương đồng (%)", desc: "Mức độ giống nhau về hình thái nến và dòng tiền giữa hiện tại và quá khứ. Trên 80% là độ tin cậy cao." },
+      { group: "Mô hình Nến & Dự phóng AI", term: "Dự phóng TB / Bull / Bear", desc: "3 kịch bản đường đi của giá dựa trên Top mẫu quá khứ: Trung bình (xanh dương), Tích cực nhất (xanh lá) và Thận trọng nhất (đỏ)." },
+      { group: "Radar & Tâm lý Cung–Cầu", term: "Vol / MA20", desc: "Tỷ lệ khối lượng giao dịch hôm nay so với trung bình 20 phiên. Trên 1.3x–1.5x nghĩa là dòng tiền đang đổ vào đột biến." },
+      { group: "Radar & Tâm lý Cung–Cầu", term: "Pinbar Rút Chân", desc: "Nến có râu dưới dài: trong phiên bị bán mạnh nhưng cuối phiên có lực cầu bắt đáy kéo giá lên." },
+      { group: "Radar & Tâm lý Cung–Cầu", term: "Marubozu Tăng / Bullish Engulfing", desc: "Nến tăng thân đặc hoặc phủ định hoàn toàn phiên giảm trước đó, thể hiện phe Mua áp đảo hoàn toàn." },
+      { group: "Radar & Tâm lý Cung–Cầu", term: "Distribution / Xả hàng", desc: "Giá kéo lên nhưng bị chốt lời dập xuống kèm khối lượng lớn, cảnh báo áp lực bán mạnh." }
+    ];
+
+    function renderGlossary() {
+      const box = document.getElementById("glossary-container");
+      if (!box) return;
+      const q = (document.getElementById("glossary-search")?.value || "").trim().toLowerCase();
+      const filtered = GLOSSARY_DATA.filter(g => !q || g.term.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q) || g.group.toLowerCase().includes(q));
+      box.innerHTML = filtered.map(g => `
+        <div class="card">
+          <div style="font-size:11px;color:var(--accent);font-weight:600;margin-bottom:4px;">${g.group}</div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:6px;">${g.term}</div>
+          <div style="font-size:12.5px;color:var(--text-muted);line-height:1.5;">${g.desc}</div>
+        </div>
+      `).join("");
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll(".nav-item").forEach(el => {
+        el.classList.toggle("active", el.dataset.view === viewName);
+      });
+      document.querySelectorAll(".view-section").forEach(sec => {
+        sec.classList.toggle("active", sec.id === "view-" + viewName);
+      });
+      if (viewName === "chart" && chart) {
+        const c = document.getElementById("chart-container");
+        chart.applyOptions({ width: c.clientWidth, height: c.clientHeight });
+      }
+    }
+
+    function toggleChat() {
+      document.getElementById("app-shell").classList.toggle("chat-collapsed");
+      setTimeout(() => {
+        if (chart) {
+          const c = document.getElementById("chart-container");
+          chart.applyOptions({ width: c.clientWidth, height: c.clientHeight });
+        }
+      }, 220);
+    }
+
+    function initChart() {
+      const container = document.getElementById("chart-container");
+      chart = LightweightCharts.createChart(container, {
+        layout: { background: { color: "#111827" }, textColor: "#cbd5e1" },
+        grid: {
+          vertLines: { color: "rgba(36, 48, 71, 0.45)" },
+          horzLines: { color: "rgba(36, 48, 71, 0.45)" },
+        },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+        rightPriceScale: { borderColor: "#243047" },
+        timeScale: { borderColor: "#243047", timeVisible: true },
+      });
+
+      candleSeries = chart.addCandlestickSeries({
+        upColor: "#22c55e",
+        downColor: "#ef4444",
+        borderVisible: false,
+        wickUpColor: "#22c55e",
+        wickDownColor: "#ef4444",
+      });
+
+      meanSeries = chart.addLineSeries({ color: "#38bdf8", lineWidth: 2 });
+      bullSeries = chart.addLineSeries({ color: "#22c55e", lineWidth: 1, lineStyle: 2 });
+      bearSeries = chart.addLineSeries({ color: "#ef4444", lineWidth: 1, lineStyle: 2 });
+
+      window.addEventListener("resize", () => {
+        chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
+      });
+    }
+
+    async function loadWatchlist() {
+      try {
+        const res = await fetch("/api/watchlist");
+        const data = await res.json();
+        const box = document.getElementById("watchlist-table-box");
+        const items = data.items || [];
+        items.forEach(i => { tickerInfoMap[i.ticker] = { company_name: i.company_name || "", sector: i.sector || "" }; });
+        if (items.length === 0) {
+          box.innerHTML = "Chưa có mã nào trong danh sách theo dõi.";
+          return;
+        }
+        const groups = {};
+        items.forEach(i => {
+          const sec = i.sector || "Khác";
+          if (!groups[sec]) groups[sec] = [];
+          groups[sec].push(i);
+        });
+        box.innerHTML = Object.keys(groups).sort().map(sec => {
+          const list = groups[sec];
+          return `<div class="card" style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:6px;">
+              <strong style="color:var(--accent);font-size:13.5px;">${sec}</strong>
+              <span style="font-size:11.5px;color:var(--text-muted);">${list.length} mã</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              ${list.map(i => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:6px;background:var(--surface-2);">
+                  <div class="clickable" style="flex:1;cursor:pointer;" onclick="document.getElementById('ticker-input').value='${i.ticker}'; switchView('chart'); loadChart();">
+                    <strong style="color:var(--text);">${i.ticker}</strong>
+                    <span style="font-size:12px;color:var(--text-muted);margin-left:6px;">${i.company_name || ""}</span>
+                  </div>
+                  <button class="btn-ghost" style="color:var(--red);padding:2px 7px;font-size:11.5px;" onclick="removeWatchlistItem('${i.ticker}')">Xóa</button>
+                </div>
+              `).join("")}
+            </div>
+          </div>`;
+        }).join("");
+      } catch (e) { console.error(e); }
+    }
+
+    async function addWatchlistItem() {
+      const inp = document.getElementById("wl-add-input");
+      const tk = inp.value.trim().toUpperCase();
+      if (!tk) return;
+      try {
+        const res = await fetch("/api/watchlist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ticker: tk })
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          alert(err.detail || "Không thể thêm mã");
+          return;
+        }
+        inp.value = "";
+        loadWatchlist();
+      } catch (e) { alert("Lỗi: " + e.message); }
+    }
+
+    async function removeWatchlistItem(tk) {
+      try {
+        await fetch(`/api/watchlist/${tk}`, { method: "DELETE" });
+        loadWatchlist();
+      } catch (e) { console.error(e); }
+    }
+
+    async function loadPortfolio() {
+      try {
+        const res = await fetch("/api/portfolio");
+        const data = await res.json();
+        const s = data.summary || { total_invested: 0, total_market_value: 0, total_pnl: 0, total_pnl_pct: 0 };
+        document.getElementById("dash-invested").textContent = Number(s.total_invested).toLocaleString("vi-VN") + " đ";
+        document.getElementById("dash-mktval").textContent = Number(s.total_market_value).toLocaleString("vi-VN") + " đ";
+        const pnlEl = document.getElementById("dash-pnl");
+        pnlEl.textContent = (s.total_pnl >= 0 ? "+" : "") + Number(s.total_pnl).toLocaleString("vi-VN") + " đ";
+        pnlEl.className = "stat-val " + (s.total_pnl >= 0 ? "up" : "down");
+        const pctEl = document.getElementById("dash-pnl-pct");
+        pctEl.textContent = (s.total_pnl_pct >= 0 ? "+" : "") + s.total_pnl_pct + "%";
+        pctEl.className = "stat-val " + (s.total_pnl_pct >= 0 ? "up" : "down");
+
+        const box = document.getElementById("portfolio-container");
+        if (!data.holdings || data.holdings.length === 0) {
+          box.innerHTML = "Chưa có cổ phiếu nào trong danh mục.";
+          return;
+        }
+        box.innerHTML = `<table><thead><tr><th>Mã</th><th>Quỹ</th><th>SL</th><th>Giá vốn</th><th>Giá TT</th><th>Lãi/Lỗ</th></tr></thead><tbody>` +
+          data.holdings.map(h => `<tr class="clickable" onclick="document.getElementById('ticker-input').value='${h.ticker}'; switchView('chart'); loadChart();">
+            <td data-ticker="${h.ticker}"><strong>${h.ticker}</strong></td>
+            <td>${h.fund_name}</td>
+            <td>${h.current_qty}</td>
+            <td>${Number(h.avg_buy_price).toLocaleString("vi-VN")} đ</td>
+            <td>${Number(h.live_price).toLocaleString("vi-VN")} đ</td>
+            <td class="${h.pnl >= 0 ? 'up' : 'down'}">${h.pnl >= 0 ? '+' : ''}${Number(h.pnl).toLocaleString("vi-VN")} đ (${h.pnl_pct}%)</td>
+          </tr>`).join("") + `</tbody></table>`;
+      } catch (e) { console.error(e); }
+    }
+
+    async function submitTrade() {
+      const fund = document.getElementById("tr-fund").value;
+      const action = document.getElementById("tr-action").value;
+      const ticker = document.getElementById("tr-ticker").value.trim().toUpperCase();
+      const qty = parseInt(document.getElementById("tr-qty").value, 10);
+      const price = parseFloat(document.getElementById("tr-price").value);
+      const msgEl = document.getElementById("tr-msg");
+
+      if (!ticker || !qty || !price) {
+        msgEl.textContent = "Vui lòng nhập đầy đủ Mã CP, Số lượng và Giá.";
+        msgEl.style.color = "var(--red)";
+        return;
+      }
+      try {
+        const res = await fetch("/api/trades", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fund_name: fund, ticker, action, qty, price })
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          msgEl.textContent = err.detail || "Lỗi lưu lệnh.";
+          msgEl.style.color = "var(--red)";
+          return;
+        }
+        msgEl.textContent = `Đã ghi nhận lệnh ${action} ${qty} cp ${ticker} giá ${price.toLocaleString("vi-VN")} đ.`;
+        msgEl.style.color = "var(--green)";
+        document.getElementById("tr-ticker").value = "";
+        document.getElementById("tr-qty").value = "";
+        document.getElementById("tr-price").value = "";
+        loadPortfolio();
+        loadFunds();
+        loadTradesHistory();
+      } catch (e) {
+        msgEl.textContent = "Lỗi: " + e.message;
+        msgEl.style.color = "var(--red)";
+      }
+    }
+
+    async function loadFunds() {
+      try {
+        const res = await fetch("/api/funds");
+        const data = await res.json();
+        const funds = data.funds || [];
+        const cardsBox = document.getElementById("funds-cards");
+        cardsBox.innerHTML = funds.map(f => `
+          <div class="card" style="background:var(--surface-2);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:6px;">
+              <strong style="font-size:13.5px;color:var(--accent);">Quỹ ${f.name}</strong>
+              <span style="font-size:12px;color:var(--text-muted);">Tài sản ròng: <strong style="color:var(--text);">${Number(f.nav).toLocaleString("vi-VN")} đ</strong></span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;">
+              <div><span style="color:var(--text-muted);">Sức mua:</span><br/><strong>${Number(f.cash_balance).toLocaleString("vi-VN")} đ</strong></div>
+              <div><span style="color:var(--text-muted);">Chờ khớp:</span><br/><strong>${Number(f.pending_amount || 0).toLocaleString("vi-VN")} đ</strong></div>
+              <div><span style="color:var(--text-muted);">Giá trị danh mục:</span><br/><strong>${Number(f.portfolio_value).toLocaleString("vi-VN")} đ</strong></div>
+              <div><span style="color:var(--text-muted);">Nạp / Rút:</span><br/><strong>+${Number(f.total_deposit).toLocaleString("vi-VN")} / -${Number(f.total_withdraw).toLocaleString("vi-VN")} đ</strong></div>
+              <div><span style="color:var(--text-muted);">Lãi / Lỗ tổng:</span><br/><strong class="${f.pnl >= 0 ? 'up' : 'down'}">${f.pnl >= 0 ? 'Lãi +' : 'Lỗ '}${Number(f.pnl).toLocaleString("vi-VN")} đ (${f.pnl >= 0 ? '+' : ''}${f.pnl_pct}%)</strong></div>
+              <div><span style="color:var(--text-muted);">Lãi / Lỗ trong ngày:</span><br/><strong class="${f.daily_pnl >= 0 ? 'up' : 'down'}">${f.daily_pnl >= 0 ? 'Lãi +' : 'Lỗ '}${Number(f.daily_pnl).toLocaleString("vi-VN")} đ</strong></div>
+            </div>
+          </div>
+        `).join("");
+
+        const opts = funds.map(f => `<option value="${f.name}">${f.name}</option>`).join("");
+        document.getElementById("cash-fund").innerHTML = opts;
+        document.getElementById("tr-fund").innerHTML = opts;
+
+        // Cập nhật Tầng 1 & Tầng 2 của Dashboard Tổng quan
+        const totalNav = funds.reduce((s, f) => s + (f.nav || 0), 0);
+        const totalCash = funds.reduce((s, f) => s + (f.cash_balance || 0), 0);
+        const totalPort = funds.reduce((s, f) => s + (f.portfolio_value || 0), 0);
+        const totalPnl = funds.reduce((s, f) => s + (f.pnl || 0), 0);
+        const totalDaily = funds.reduce((s, f) => s + (f.daily_pnl || 0), 0);
+        const totalInvested = totalPort - totalPnl;
+        const totalPnlPct = totalInvested > 0 ? (totalPnl / totalInvested * 100).toFixed(2) : "0.00";
+
+        document.getElementById("dash-nav").textContent = Number(totalNav).toLocaleString("vi-VN") + " đ";
+        document.getElementById("dash-cash").textContent = Number(totalCash).toLocaleString("vi-VN") + " đ";
+        const pnlEl = document.getElementById("dash-pnl");
+        pnlEl.textContent = `${totalPnl >= 0 ? 'Lãi +' : 'Lỗ '}${Number(totalPnl).toLocaleString("vi-VN")} đ (${totalPnl >= 0 ? '+' : ''}${totalPnlPct}%)`;
+        pnlEl.className = "stat-val " + (totalPnl >= 0 ? "up" : "down");
+
+        const dEl = document.getElementById("dash-daily-pnl");
+        dEl.textContent = `${totalDaily >= 0 ? 'Lãi +' : 'Lỗ '}${Number(totalDaily).toLocaleString("vi-VN")} đ`;
+        dEl.className = "stat-val " + (totalDaily >= 0 ? "up" : "down");
+
+        const cashPct = totalNav > 0 ? Math.round(totalCash / totalNav * 100) : 100;
+        const stockPct = 100 - cashPct;
+        document.getElementById("bar-cash").style.width = cashPct + "%";
+        document.getElementById("bar-stock").style.width = stockPct + "%";
+        document.getElementById("dash-alloc-legend").innerHTML =
+          `<span style="color:var(--accent);">Tiền mặt: <strong>${cashPct}%</strong> (${Number(totalCash).toLocaleString("vi-VN")} đ)</span>` +
+          `<span style="color:var(--green);">Cổ phiếu: <strong>${stockPct}%</strong> (${Number(totalPort).toLocaleString("vi-VN")} đ)</span>`;
+      } catch (e) { console.error(e); }
+    }
+
+    async function createFund() {
+      const inp = document.getElementById("new-fund-name");
+      const name = inp.value.trim();
+      if (!name) return;
+      try {
+        const res = await fetch("/api/funds", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name })
+        });
+        if (res.ok) {
+          inp.value = "";
+          loadFunds();
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    async function submitCashFlow() {
+      const fund_name = document.getElementById("cash-fund").value;
+      const action = document.getElementById("cash-action").value;
+      const amount = parseFloat(document.getElementById("cash-amount").value);
+      const msgEl = document.getElementById("cash-msg");
+      if (!fund_name || !amount || amount <= 0) {
+        msgEl.textContent = "Nhập số tiền hợp lệ.";
+        msgEl.style.color = "var(--red)";
+        return;
+      }
+      try {
+        const res = await fetch("/api/funds/cash", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fund_name, action, amount })
+        });
+        if (res.ok) {
+          msgEl.textContent = `Đã ${action === 'DEPOSIT' ? 'nạp' : 'rút'} ${amount.toLocaleString("vi-VN")} đ (${fund_name}).`;
+          msgEl.style.color = "var(--green)";
+          document.getElementById("cash-amount").value = "";
+          loadFunds();
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    let allTradesCache = [];
+
+    async function loadTradesHistory() {
+      try {
+        const res = await fetch("/api/trades?limit=200");
+        const data = await res.json();
+        allTradesCache = data.trades || [];
+        renderTradesHistory();
+      } catch (e) { console.error(e); }
+    }
+
+    function renderTradesHistory() {
+      const box = document.getElementById("trades-history-container");
+      const tkFilter = (document.getElementById("filter-trade-ticker")?.value || "").trim().toUpperCase();
+      const actFilter = document.getElementById("filter-trade-action")?.value || "ALL";
+
+      const filtered = allTradesCache.filter(t => {
+        if (tkFilter && !t.ticker.includes(tkFilter)) return false;
+        if (actFilter !== "ALL" && t.action !== actFilter) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        box.innerHTML = "Không có giao dịch nào phù hợp.";
+        return;
+      }
+      box.innerHTML = `<table><thead><tr><th>Thời gian</th><th>Quỹ</th><th>Mã</th><th>Lệnh</th><th>Số lượng</th><th>Giá khớp</th><th>Tổng tiền</th></tr></thead><tbody>` +
+        filtered.map(t => `<tr>
+          <td>${t.transaction_date}</td>
+          <td>${t.fund_name}</td>
+          <td data-ticker="${t.ticker}"><strong>${t.ticker}</strong></td>
+          <td class="${t.action === 'BUY' ? 'up' : 'down'}">${t.action}</td>
+          <td>${t.quantity}</td>
+          <td>${Number(t.price).toLocaleString("vi-VN")} đ</td>
+          <td>${Number(t.total_amount).toLocaleString("vi-VN")} đ</td>
+        </tr>`).join("") + `</tbody></table>`;
+    }
+
+    async function loadScanner() {
+      try {
+        const res = await fetch("/api/scanner");
+        const data = await res.json();
+        const sigs = data.signals || [];
+        const html = sigs.length === 0 ? "Không có dữ liệu." :
+          `<table><thead><tr><th>Mã</th><th>Giá</th><th>% Ngày</th><th>Vol / MA20</th><th>Mẫu hình nến</th></tr></thead><tbody>` +
+          sigs.map(s => `<tr class="clickable" onclick="document.getElementById('ticker-input').value='${s.ticker}'; switchView('chart'); loadChart();">
+            <td data-ticker="${s.ticker}"><strong>${s.ticker}</strong></td>
+            <td>${Number(s.price).toLocaleString("vi-VN")} đ</td>
+            <td class="${s.pct_change >= 0 ? 'up' : 'down'}">${s.pct_change > 0 ? '+' : ''}${s.pct_change}%</td>
+            <td>${s.vol_ratio}x</td>
+            <td class="${s.signal_type === 'BULLISH' ? 'up' : (s.signal_type === 'BEARISH' ? 'down' : '')}">${s.pattern}</td>
+          </tr>`).join("") + `</tbody></table>`;
+        document.getElementById("scanner-table-box").innerHTML = html;
+
+        // Tầng 3 Dashboard: Chỉ lọc Top 8 mã nổi bật nhất (có tín hiệu hoặc Vol >= 1.3x)
+        const hotSigs = sigs.filter(s => s.signal_type !== "NEUTRAL" || s.vol_ratio >= 1.3).slice(0, 8);
+        const dashBox = document.getElementById("dash-scanner-preview");
+        if (hotSigs.length === 0) {
+          dashBox.innerHTML = "Hôm nay thị trường giao dịch êm ả, chưa có mã nào đột biến dòng tiền hay mẫu hình đặc biệt.";
+        } else {
+          dashBox.innerHTML = `<table><thead><tr><th>Mã</th><th>Giá</th><th>% Ngày</th><th>Dòng tiền</th><th>Tín hiệu dễ hiểu</th></tr></thead><tbody>` +
+            hotSigs.map(s => {
+              const badge = s.signal_type === "BULLISH"
+                ? `<span class="up">Cơ hội tăng (${s.pattern})</span>`
+                : (s.signal_type === "BEARISH"
+                  ? `<span class="down">Cảnh báo áp lực bán (${s.pattern})</span>`
+                  : `<span class="neutral">Dòng tiền vào mạnh (${s.vol_ratio}x)</span>`);
+              return `<tr class="clickable" onclick="document.getElementById('ticker-input').value='${s.ticker}'; switchView('chart'); loadChart();">
+                <td data-ticker="${s.ticker}"><strong>${s.ticker}</strong></td>
+                <td>${Number(s.price).toLocaleString("vi-VN")} đ</td>
+                <td class="${s.pct_change >= 0 ? 'up' : 'down'}">${s.pct_change > 0 ? '+' : ''}${s.pct_change}%</td>
+                <td>${s.vol_ratio}x MA20</td>
+                <td>${badge}</td>
+              </tr>`;
+            }).join("") + `</tbody></table>`;
+        }
+        const nowStr = new Date().toLocaleTimeString("vi-VN", { hour12: false });
+        const stEl = document.getElementById("scanner-status");
+        if (stEl) stEl.textContent = `Cập nhật lúc ${nowStr}`;
+      } catch (e) { console.error(e); }
+    }
+
+    function isMarketOpenVN() {
+      const vnNow = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
+      const day = vnNow.getDay(); // 0 = CN, 6 = T7
+      if (day === 0 || day === 6) return false;
+      const mins = vnNow.getHours() * 60 + vnNow.getMinutes();
+      return mins >= 9 * 60 && mins <= 15 * 60;
+    }
+
+    setInterval(() => {
+      const cb = document.getElementById("auto-scan-checkbox");
+      if (cb && cb.checked && isMarketOpenVN()) {
+        loadScanner();
+      }
+    }, 60000);
+
+    async function loadChart() {
+      const tk = document.getElementById("ticker-input").value.trim().toUpperCase() || "FPT";
+      const days = document.getElementById("days-select").value;
+      const win = document.getElementById("window-select").value;
+      const fc = document.getElementById("forecast-select").value;
+      const scope = document.getElementById("scope-select").value;
+      const topK = Math.max(3, Math.min(50, parseInt(document.getElementById("topk-input").value, 10) || 10));
+      const regimeFilter = document.getElementById("regime-checkbox").checked;
+      currentTicker = tk;
+      document.getElementById("chat-context-badge").textContent = tk;
+      document.getElementById("analogues-title").textContent = `Top ${topK} Mô hình nến tương đương trong lịch sử`;
+
+      document.getElementById("chart-title").textContent = `Đang tải dữ liệu ${tk}...`;
+      try {
+        const res = await fetch(`/api/chart/${tk}?days=${days}&window=${win}&forecast=${fc}&scope=${scope}&top_k=${topK}&regime_filter=${regimeFilter}`);
+        if (!res.ok) throw new Error("Không tìm thấy dữ liệu mã " + tk);
+        const data = await res.json();
+
+        candleSeries.setData(data.candles);
+        const pf = data.pattern_forecast;
+        if (pf && pf.ok) {
+          currentPatternSummary = pf.summary;
+          meanSeries.setData(pf.projection.mean);
+          bullSeries.setData(pf.projection.bull);
+          bearSeries.setData(pf.projection.bear);
+
+          document.getElementById("stat-price").textContent = Number(pf.last_close).toLocaleString("vi-VN") + " đ";
+          document.getElementById("stat-prob").innerHTML =
+            `<span class="${pf.summary.bullish_prob_t5 >= 50 ? 'up' : 'down'}">${pf.summary.bullish_prob_t5}%</span> / ` +
+            `<span class="${pf.summary.bullish_prob_t10 >= 50 ? 'up' : 'down'}">${pf.summary.bullish_prob_t10}%</span>`;
+          document.getElementById("stat-ret").innerHTML =
+            `<span class="${pf.summary.expected_ret_t5_pct >= 0 ? 'up' : 'down'}">${pf.summary.expected_ret_t5_pct > 0 ? '+' : ''}${pf.summary.expected_ret_t5_pct}%</span> / ` +
+            `<span class="${pf.summary.expected_ret_t10_pct >= 0 ? 'up' : 'down'}">${pf.summary.expected_ret_t10_pct > 0 ? '+' : ''}${pf.summary.expected_ret_t10_pct}%</span>`;
+          document.getElementById("stat-sim").textContent = pf.summary.avg_similarity + "%";
+
+          const tbody = document.getElementById("analogues-body");
+          tbody.innerHTML = pf.analogues.map(a => `
+            <tr class="clickable" onclick="if('${a.ticker}'==='${tk}'){ zoomToRange('${a.start_date}', '${a.end_date}'); } else { document.getElementById('ticker-input').value='${a.ticker}'; loadChart(); }">
+              <td>#${a.rank}</td>
+              <td data-ticker="${a.ticker || tk}"><strong>${a.ticker || tk}</strong></td>
+              <td>${a.start_date} → ${a.end_date}</td>
+              <td><strong>${a.similarity}%</strong></td>
+              <td class="${a.ret_t5_pct >= 0 ? 'up' : 'down'}">${a.ret_t5_pct > 0 ? '+' : ''}${a.ret_t5_pct}%</td>
+              <td class="${a.ret_t10_pct >= 0 ? 'up' : 'down'}">${a.ret_t10_pct > 0 ? '+' : ''}${a.ret_t10_pct}%</td>
+            </tr>
+          `).join("");
+
+          const scopeText = (data.scope === "sector" && data.peers_scanned && data.peers_scanned.length > 0)
+            ? ` (Cùng ngành: ${data.peers_scanned.join(", ")})`
+            : "";
+          const regimeText = (pf.regime_filtered && pf.market_regime && pf.market_regime !== "UNKNOWN")
+            ? ` • VN-Index: ${pf.market_regime}`
+            : "";
+          document.getElementById("chart-title").textContent = `${tk} — ${data.candles.length} phiên lịch sử & Dự phóng ${fc} phiên tới${scopeText}${regimeText}`;
+
+          // Cập nhật Nhịp đập thị trường trên Dashboard
+          if (pf.market_regime && pf.market_regime !== "UNKNOWN") {
+            const rEl = document.getElementById("dash-regime-badge");
+            const aEl = document.getElementById("dash-regime-advice");
+            if (pf.market_regime === "UPTREND") {
+              rEl.innerHTML = `<span class="up">UPTREND (Xu hướng tăng)</span>`;
+              aEl.textContent = "Thị trường chung đang tích cực, dòng tiền ủng hộ. Phù hợp để tìm cơ hội giải ngân ở các mã có tín hiệu tăng.";
+            } else if (pf.market_regime === "DOWNTREND") {
+              rEl.innerHTML = `<span class="down">DOWNTREND (Xu hướng giảm)</span>`;
+              aEl.textContent = "Thị trường chung đang yếu. Nên ưu tiên giữ tiền mặt cao, chỉ mua thăm dò tỷ trọng nhỏ ở các mã thực sự mạnh.";
+            } else {
+              rEl.innerHTML = `<span class="neutral">SIDEWAY (Đi ngang tích lũy)</span>`;
+              aEl.textContent = "Thị trường đang giằng co chưa rõ xu hướng. Phù hợp đánh ngắn T+ hoặc chọn lọc từng cổ phiếu có câu chuyện riêng.";
+            }
+          }
+          const total = data.candles.length;
+          if (total > 80) {
+            chart.timeScale().setVisibleRange({
+              from: data.candles[total - 80].time,
+              to: pf.projection.mean[pf.projection.mean.length - 1].time
+            });
+          } else {
+            chart.timeScale().fitContent();
+          }
+        }
+      } catch (e) {
+        document.getElementById("chart-title").textContent = "Lỗi: " + e.message;
+      }
+    }
+
+    function zoomToRange(fromDate, toDate) {
+      chart.timeScale().setVisibleRange({ from: fromDate, to: toDate });
+    }
+
+    function resetZoom() {
+      chart.timeScale().fitContent();
+    }
+
+    async function sendChat() {
+      const inp = document.getElementById("chat-input");
+      const msg = inp.value.trim();
+      if (!msg) return;
+      inp.value = "";
+
+      const box = document.getElementById("chat-messages");
+      box.innerHTML += `<div class="msg user">${msg}</div>`;
+      const loadingId = "loading-" + Date.now();
+      box.innerHTML += `<div class="msg bot" id="${loadingId}"><i>Đang phân tích...</i></div>`;
+      box.scrollTop = box.scrollHeight;
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: msg,
+            ticker: currentTicker,
+            pattern_summary: currentPatternSummary,
+            history: chatHistory
+          })
+        });
+        const data = await res.json();
+        document.getElementById(loadingId).innerHTML = data.reply || "Không có phản hồi.";
+        chatHistory.push("Anh Phan: " + msg, "Stock Copilot: " + (data.reply || ""));
+        if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
+      } catch (e) {
+        document.getElementById(loadingId).textContent = "Lỗi kết nối AI: " + e.message;
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function checkAuthAndBoot() {
+      try {
+        const res = await fetch("/api/auth/me");
+        const data = await res.json();
+        if (data.authenticated) {
+          document.getElementById("login-overlay").style.display = "none";
+          const logoutBtn = document.getElementById("logout-btn");
+          if (logoutBtn) logoutBtn.style.display = "inline-flex";
+          initChart();
+          renderGlossary();
+          loadWatchlist();
+          loadFunds();
+          loadPortfolio();
+          loadTradesHistory();
+          loadScanner();
+          loadChart();
+        } else {
+          document.getElementById("login-overlay").style.display = "flex";
+        }
+      } catch (e) {
+        document.getElementById("login-overlay").style.display = "flex";
+      }
+    }
+
+    async function doLogin() {
+      const username = document.getElementById("login-user").value.trim();
+      const password = document.getElementById("login-pass").value;
+      const errEl = document.getElementById("login-err");
+      errEl.textContent = "";
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+        if (!res.ok) {
+          const d = await res.json();
+          errEl.textContent = d.detail || "Sai tài khoản hoặc mật khẩu.";
+          return;
+        }
+        checkAuthAndBoot();
+      } catch (e) {
+        errEl.textContent = "Lỗi kết nối máy chủ.";
+      }
+    }
+
+    async function doLogout() {
+      await fetch("/api/auth/logout", { method: "POST" });
+      location.reload();
+    }
+
+    checkAuthAndBoot();
+  </script>
+</body>
+
+</html>

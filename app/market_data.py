@@ -1,8 +1,9 @@
-﻿import time
+import time
 import json
 import logging
 import urllib.request
-from typing import Dict, Any, Optional
+from datetime import datetime, timezone, timedelta
+from typing import Dict, Any, Optional, List
 
 logger = logging.getLogger("MarketData")
 
@@ -85,3 +86,52 @@ def get_intraday_data(ticker: str) -> Optional[Dict[str, Any]]:
         "prev_close": prev_close,
         "ma20_vol": ma20_vol
     }
+
+
+def get_historical_ohlcv(ticker: str, days: int = 730) -> List[Dict[str, Any]]:
+    """Lấy dữ liệu nến ngày (1D) lịch sử từ Entrade API, chuẩn hóa cho biểu đồ & Pattern Engine."""
+    ticker = ticker.upper()
+    now_ts = int(time.time())
+    start_ts = now_ts - (days * 86400)
+    url = f"https://services.entrade.com.vn/chart-api/v2/ohlcs/stock?from={start_ts}&to={now_ts}&symbol={ticker}&resolution=1D"
+    try:
+        req = urllib.request.Request(url, headers=HEADERS)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        logger.warning(f"Lỗi lấy lịch sử OHLCV {ticker}: {e}")
+        return []
+
+    if not data or "t" not in data or "c" not in data or len(data["t"]) == 0:
+        return []
+
+    tz_vn = timezone(timedelta(hours=7))
+    by_date: Dict[str, Dict[str, Any]] = {}
+    times = data["t"]
+    opens = data.get("o", data["c"])
+    highs = data.get("h", data["c"])
+    lows = data.get("l", data["c"])
+    closes = data["c"]
+    vols = data.get("v", [0] * len(times))
+
+    for i in range(len(times)):
+        if closes[i] is None or opens[i] is None or highs[i] is None or lows[i] is None:
+            continue
+        o = float(opens[i])
+        h = float(highs[i])
+        l = float(lows[i])
+        c = float(closes[i])
+        # Chuẩn hóa đơn vị VND (Entrade trả về nghìn đồng cho cổ phiếu)
+        if c < 1000:
+            o, h, l, c = o * 1000, h * 1000, l * 1000, c * 1000
+
+        dt_str = datetime.fromtimestamp(int(times[i]), tz=tz_vn).strftime("%Y-%m-%d")
+        by_date[dt_str] = {
+            "time": dt_str,
+            "open": round(o, 2),
+            "high": round(h, 2),
+            "low": round(l, 2),
+            "close": round(c, 2),
+            "volume": int(vols[i]) if i < len(vols) and vols[i] is not None else 0
+        }
+    return [by_date[k] for k in sorted(by_date.keys())]

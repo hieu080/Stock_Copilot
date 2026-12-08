@@ -1,6 +1,8 @@
-﻿FROM ai-office-backend:latest
+FROM python:3.12-slim
 
 WORKDIR /app
+RUN pip install --no-cache-dir fastapi uvicorn pydantic psycopg2-binary
 COPY app/ /app/
 
-CMD ["python3", "-u", "main.py"]
+EXPOSE 8888
+CMD ["uvicorn", "web_api:app", "--host", "0.0.0.0", "--port", "8888"]
