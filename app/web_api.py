@@ -4,6 +4,8 @@ import hashlib
 import base64
 import time
 import logging
+import threading
+from datetime import datetime, timezone, timedelta
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Optional, List
 from fastapi import FastAPI, HTTPException, Query, Request, Response
@@ -15,9 +17,22 @@ from market_data import get_historical_ohlcv, get_live_price, get_intraday_data
 from pattern_engine import find_analogous_patterns, compute_market_regimes
 from scanner import detect_candle_pattern
 from ai_client import call_conversational_ai
+from ai_advisor import (
+    generate_recommendations,
+    get_market_context,
+    get_paper_status,
+    fund_paper_portfolio,
+    sync_paper_from_user_funds,
+    run_ai_paper_session,
+    run_ai_backtest,
+    start_time_machine,
+    step_time_machine,
+    get_time_machine_status,
+)
 from db import (
     get_watchlists, add_watchlist, remove_watchlist,
-    get_portfolio_holdings, record_trade, get_ticker_meta, get_db_connection
+    get_portfolio_holdings, record_trade, get_ticker_meta, get_db_connection,
+    ensure_portfolio_schema,
 )
 
 logging.basicConfig(
@@ -148,6 +163,21 @@ class ChatReq(BaseModel):
     ticker: Optional[str] = None
     pattern_summary: Optional[dict] = None
     history: Optional[List[str]] = []
+
+
+class PaperFundReq(BaseModel):
+    amount: float
+    mode: str = "DEPOSIT"  # DEPOSIT | RESET
+
+
+class BacktestReq(BaseModel):
+    initial_capital: float = 100_000_000.0
+    lookback_days: int = 180
+    tickers: Optional[List[str]] = None
+
+
+class TimeMachineStepReq(BaseModel):
+    steps: int = 1
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -560,3 +590,131 @@ def api_chat(req: ChatReq):
 
     reply = call_conversational_ai(enriched_msg, port_ctx, req.history or [])
     return {"ok": True, "reply": reply}
+
+
+def _get_universe_items():
+    try:
+        items = get_watchlists(active_only=True)
+        if items:
+            return items
+    except Exception:
+        pass
+    return DEFAULT_WATCHLIST
+
+
+@app.get("/api/ai/recommendations")
+def api_ai_recommendations():
+    items = _get_universe_items()
+    recs = generate_recommendations(items)
+    ctx = get_market_context()
+    return {"ok": True, "items": recs, "market_context": ctx}
+
+
+@app.get("/api/ai/paper/status")
+def api_ai_paper_status():
+    return get_paper_status()
+
+
+@app.post("/api/ai/paper/fund")
+def api_ai_paper_fund(req: PaperFundReq):
+    try:
+        return fund_paper_portfolio(req.amount, req.mode)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/ai/paper/sync-user-funds")
+def api_ai_paper_sync_user_funds():
+    try:
+        return sync_paper_from_user_funds()
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/ai/paper/run")
+def api_ai_paper_run():
+    try:
+        return run_ai_paper_session(_get_universe_items())
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/ai/backtest")
+def api_ai_backtest(req: BacktestReq):
+    try:
+        res = run_ai_backtest(
+            initial_capital=req.initial_capital,
+            lookback_days=req.lookback_days,
+            tickers=req.tickers,
+        )
+        if not res.get("ok"):
+            raise HTTPException(status_code=400, detail=res.get("error", "Không thể chạy kiểm chứng."))
+        return res
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/ai/timemachine/status")
+def api_tm_status():
+    return get_time_machine_status()
+
+
+@app.post("/api/ai/timemachine/start")
+def api_tm_start(req: BacktestReq):
+    try:
+        return start_time_machine(
+            initial_capital=req.initial_capital,
+            lookback_days=req.lookback_days,
+            tickers=req.tickers,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/ai/timemachine/step")
+def api_tm_step(req: TimeMachineStepReq):
+    try:
+        return step_time_machine(steps=req.steps)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+def _paper_auto_scheduler_loop():
+    """Tự động chạy Quỹ AI Đầu tư ảo mỗi ngày giao dịch (Thứ 2-6, khung 14:35-15:10 giờ VN)."""
+    vn_tz = timezone(timedelta(hours=7))
+    while True:
+        try:
+            now_vn = datetime.now(vn_tz)
+            if now_vn.weekday() < 5 and ((now_vn.hour == 14 and now_vn.minute >= 35) or (now_vn.hour == 15 and now_vn.minute <= 10)):
+                today_str = now_vn.strftime("%Y-%m-%d")
+                st = get_paper_status()
+                last_run = st.get("last_run") or ""
+                if float(st.get("capital_deposited", 0.0)) > 0 and not last_run.startswith(today_str):
+                    logger.info(f"[AutoPaperTrader] Bắt đầu chạy phiên giao dịch ảo tự động ngày {today_str}...")
+                    res = run_ai_paper_session(_get_universe_items())
+                    logger.info(f"[AutoPaperTrader] Hoàn tất: NAV={res.get('nav')}, Lệnh={len(res.get('executed_actions', []))}")
+        except Exception as e:
+            logger.warning(f"[AutoPaperTrader] Lỗi vòng lặp tự động: {e}")
+        time.sleep(60)
+
+
+@app.on_event("startup")
+def start_background_paper_scheduler():
+    ensure_portfolio_schema()
+    t = threading.Thread(target=_paper_auto_scheduler_loop, name="PaperAutoTrader", daemon=True)
+    t.start()
+    logger.info("Đã khởi động schema Portfolio & bộ lập lịch Quỹ AI Đầu tư ảo tự động (14:35 T2-T6).")

@@ -1,10 +1,86 @@
-﻿import time
+import time
 import logging
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from config import DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
 
 logger = logging.getLogger("StockDB")
+_SCHEMA_READY = False
+
+
+def ensure_portfolio_schema(conn=None):
+    global _SCHEMA_READY
+    if _SCHEMA_READY:
+        return
+    own_conn = conn is None
+    if own_conn:
+        conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                ALTER TABLE watchlists ADD COLUMN IF NOT EXISTS sector VARCHAR(100) DEFAULT 'Khác';
+
+                CREATE TABLE IF NOT EXISTS funds (
+                    id SERIAL PRIMARY KEY,
+                    name VARCHAR(100) UNIQUE NOT NULL,
+                    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+                );
+                INSERT INTO funds (name) VALUES ('Cá nhân'), ('Tiền chung')
+                ON CONFLICT (name) DO NOTHING;
+
+                CREATE TABLE IF NOT EXISTS fund_cash_flows (
+                    id SERIAL PRIMARY KEY,
+                    fund_name VARCHAR(100) NOT NULL,
+                    action VARCHAR(20) NOT NULL,
+                    amount NUMERIC(15, 2) NOT NULL,
+                    notes TEXT,
+                    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+                );
+
+                CREATE TABLE IF NOT EXISTS portfolio_transactions (
+                    id SERIAL PRIMARY KEY,
+                    fund_name VARCHAR(100) NOT NULL,
+                    ticker VARCHAR(10) NOT NULL,
+                    action VARCHAR(10) NOT NULL,
+                    quantity INT NOT NULL,
+                    price NUMERIC(12, 2) NOT NULL,
+                    total_amount NUMERIC(15, 2) GENERATED ALWAYS AS (quantity * price) STORED,
+                    transaction_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                    notes TEXT
+                );
+
+                CREATE OR REPLACE VIEW v_portfolio_holdings AS
+                SELECT
+                    t.fund_name,
+                    t.ticker,
+                    COALESCE(w.company_name, t.ticker) AS company_name,
+                    COALESCE(w.sector, 'Khác') AS sector,
+                    SUM(CASE WHEN t.action = 'BUY' THEN t.quantity ELSE -t.quantity END) AS current_qty,
+                    CASE
+                        WHEN SUM(CASE WHEN t.action = 'BUY' THEN t.quantity ELSE 0 END) > 0
+                        THEN ROUND(SUM(CASE WHEN t.action = 'BUY' THEN t.quantity * t.price ELSE 0 END) / SUM(CASE WHEN t.action = 'BUY' THEN t.quantity ELSE 0 END), 2)
+                        ELSE 0
+                    END AS avg_buy_price,
+                    SUM(CASE WHEN t.action = 'BUY' THEN t.quantity ELSE -t.quantity END) * (
+                        CASE
+                            WHEN SUM(CASE WHEN t.action = 'BUY' THEN t.quantity ELSE 0 END) > 0
+                            THEN SUM(CASE WHEN t.action = 'BUY' THEN t.quantity * t.price ELSE 0 END) / SUM(CASE WHEN t.action = 'BUY' THEN t.quantity ELSE 0 END)
+                            ELSE 0
+                        END
+                    ) AS total_invested,
+                    COALESCE(SUM(CASE WHEN t.action = 'SELL' THEN t.quantity * t.price ELSE 0 END), 0) AS total_realized_sales
+                FROM portfolio_transactions t
+                LEFT JOIN watchlists w ON w.ticker = t.ticker
+                GROUP BY t.fund_name, t.ticker, w.company_name, w.sector
+                HAVING SUM(CASE WHEN t.action = 'BUY' THEN t.quantity ELSE -t.quantity END) > 0;
+            """)
+        _SCHEMA_READY = True
+    except Exception as e:
+        logger.warning(f"Lỗi khởi tạo schema portfolio: {e}")
+    finally:
+        if own_conn and conn:
+            conn.close()
+
 
 def get_db_connection():
     max_retries = 5
