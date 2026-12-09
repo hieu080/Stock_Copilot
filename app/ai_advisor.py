@@ -790,6 +790,39 @@ def sync_paper_from_user_funds() -> Dict[str, Any]:
     return get_paper_status()
 
 
+def save_paper_checkpoint() -> Dict[str, Any]:
+    """Cắm mốc: Lưu bản sao trạng thái Quỹ AI hiện tại vào id=2 trong ai_paper_state."""
+    state = _load_paper_state()
+    payload = json.dumps(state, ensure_ascii=False, indent=2)
+    if _ensure_paper_table():
+        from db import get_db_connection
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO ai_paper_state (id, state_json) VALUES (2, %s) "
+                    "ON CONFLICT (id) DO UPDATE SET state_json = EXCLUDED.state_json, updated_at = CURRENT_TIMESTAMP;",
+                    (payload,)
+                )
+            conn.commit()
+    return {"ok": True, "message": "Đã cắm mốc trạng thái Quỹ AI thành công!"}
+
+
+def restore_paper_checkpoint() -> Dict[str, Any]:
+    """Reset mốc: Khôi phục trạng thái Quỹ AI từ mốc id=2 về id=1."""
+    if _ensure_paper_table():
+        from db import get_db_connection
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT state_json FROM ai_paper_state WHERE id = 2;")
+                row = cur.fetchone()
+                if not row or not row[0]:
+                    return {"ok": False, "error": "Chưa có mốc nào được cắm. Hãy bấm 'Cắm mốc' trước!"}
+                saved_state = json.loads(row[0])
+                _save_paper_state(saved_state)
+                return {"ok": True, "message": "Đã khôi phục Quỹ AI về đúng mốc đã cắm!"}
+    return {"ok": False, "error": "Không kết nối được Database."}
+
+
 def get_paper_status() -> Dict[str, Any]:
     """Lấy trạng thái hiện tại của Quỹ AI (Mark-to-Market theo giá thị trường mới nhất)."""
     state = _load_paper_state()
@@ -832,8 +865,22 @@ def get_paper_status() -> Dict[str, Any]:
     win_trades = [t for t in sell_trades if float(t.get("pnl", 0)) > 0]
     win_rate = round((len(win_trades) / len(sell_trades) * 100) if sell_trades else 0.0, 1)
 
+    checkpoint_time = None
+    if _ensure_paper_table():
+        try:
+            from db import get_db_connection
+            with get_db_connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT updated_at FROM ai_paper_state WHERE id = 2;")
+                    r_cp = cur.fetchone()
+                    if r_cp and r_cp[0]:
+                        checkpoint_time = r_cp[0].astimezone(VN_TZ).strftime("%Y-%m-%d %H:%M:%S")
+        except Exception:
+            pass
+
     return {
         "ok": True,
+        "checkpoint_time": checkpoint_time,
         "capital_deposited": round(deposited, 0),
         "cash": round(cash, 0),
         "market_value": round(market_value, 0),
@@ -1334,8 +1381,22 @@ def _build_tm_response(state: Dict[str, Any]) -> Dict[str, Any]:
     test_dates = state["test_dates"]
     cur_idx = int(state["cursor_idx"])
 
+    checkpoint_time = None
+    if _ensure_paper_table():
+        try:
+            from db import get_db_connection
+            with get_db_connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT updated_at FROM ai_paper_state WHERE id = 2;")
+                    r_cp = cur.fetchone()
+                    if r_cp and r_cp[0]:
+                        checkpoint_time = r_cp[0].astimezone(VN_TZ).strftime("%Y-%m-%d %H:%M:%S")
+        except Exception:
+            pass
+
     return {
         "ok": True,
+        "checkpoint_time": checkpoint_time,
         "status": "FINISHED" if cur_idx >= len(test_dates) - 1 else "RUNNING",
         "current_date": test_dates[cur_idx] if cur_idx < len(test_dates) else test_dates[-1],
         "start_date": test_dates[0],
@@ -1762,8 +1823,22 @@ def run_ai_backtest(
     if remaining > 0:
         tm = step_time_machine(steps=remaining)
     s = tm["summary"]
+    checkpoint_time = None
+    if _ensure_paper_table():
+        try:
+            from db import get_db_connection
+            with get_db_connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT updated_at FROM ai_paper_state WHERE id = 2;")
+                    r_cp = cur.fetchone()
+                    if r_cp and r_cp[0]:
+                        checkpoint_time = r_cp[0].astimezone(VN_TZ).strftime("%Y-%m-%d %H:%M:%S")
+        except Exception:
+            pass
+
     return {
         "ok": True,
+        "checkpoint_time": checkpoint_time,
         "summary": {
             "initial_capital": s["initial_capital"],
             "final_nav": s["nav"],

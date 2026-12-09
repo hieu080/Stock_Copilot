@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from market_data import get_historical_ohlcv, get_live_price, get_intraday_data
 from pattern_engine import find_analogous_patterns, compute_market_regimes
+from market_simulator import simulate_future_paths
 from scanner import detect_candle_pattern
 from ai_client import call_conversational_ai
 from ai_advisor import (
@@ -23,6 +24,8 @@ from ai_advisor import (
     get_paper_status,
     fund_paper_portfolio,
     sync_paper_from_user_funds,
+    save_paper_checkpoint,
+    restore_paper_checkpoint,
     run_ai_paper_session,
     run_ai_backtest,
     start_time_machine,
@@ -251,13 +254,20 @@ def get_chart_and_forecast(
         filter_regime=regime_filter
     )
 
+    mc_res = simulate_future_paths(
+        candles,
+        horizon=forecast,
+        num_sims=500
+    )
+
     return {
         "ticker": ticker,
         "scope": scope,
         "sector": sector_name,
         "peers_scanned": list(peer_map.keys()),
         "candles": candles,
-        "pattern_forecast": pattern_res
+        "pattern_forecast": pattern_res,
+        "monte_carlo": mc_res
     }
 
 
@@ -481,6 +491,54 @@ def api_fund_cash_flow(req: CashFlowReq):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.get("/api/portfolio/stress-test")
+def api_portfolio_stress_test(horizon: int = Query(30, ge=5, le=90)):
+    try:
+        holdings = get_portfolio_holdings()
+        if not holdings:
+            return {"ok": False, "error": "Danh mục hiện đang trống."}
+        total_mkt = 0.0
+        sim_results = []
+        for h in holdings:
+            tk = h["ticker"]
+            qty = int(h["current_qty"])
+            if qty <= 0:
+                continue
+            candles = get_historical_ohlcv(tk, days=180)
+            if not candles or len(candles) < 30:
+                continue
+            mc = simulate_future_paths(candles, horizon=horizon, num_sims=500)
+            if mc.get("ok"):
+                cur_val = qty * mc["last_close"]
+                total_mkt += cur_val
+                sim_results.append({
+                    "ticker": tk,
+                    "qty": qty,
+                    "p20": qty * mc["p20"][-1],
+                    "p50": qty * mc["p50"][-1],
+                    "p80": qty * mc["p80"][-1],
+                })
+        if total_mkt <= 0:
+            return {"ok": False, "error": "Không đủ dữ liệu lịch sử để Stress Test."}
+        tot_p20 = sum(x["p20"] for x in sim_results)
+        tot_p50 = sum(x["p50"] for x in sim_results)
+        tot_p80 = sum(x["p80"] for x in sim_results)
+        downside_pct = round((tot_p20 - total_mkt) / total_mkt * 100, 2)
+        return {
+            "ok": True,
+            "horizon": horizon,
+            "current_value": round(total_mkt, 0),
+            "p20_value": round(tot_p20, 0),
+            "p50_value": round(tot_p50, 0),
+            "p80_value": round(tot_p80, 0),
+            "p20_pct": downside_pct,
+            "p50_pct": round((tot_p50 - total_mkt) / total_mkt * 100, 2),
+            "p80_pct": round((tot_p80 - total_mkt) / total_mkt * 100, 2),
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.post("/api/trades")
 def api_record_trade(req: TradeReq):
     tk = req.ticker.strip().upper()
@@ -540,6 +598,101 @@ def _scan_one_ticker(item: dict):
         "signal_type": sig_type,
         "reason": reason
     }
+
+
+@app.get("/api/scanner/foreign-streak")
+def api_foreign_streak():
+    try:
+        items = get_watchlists(active_only=True)
+    except Exception:
+        items = DEFAULT_WATCHLIST
+
+    def _check_foreign(item: dict):
+        tk = item["ticker"]
+        ff = get_historical_foreign_flow(tk, days=20)
+        if not ff:
+            return None
+        dates = sorted(ff.keys())
+        if len(dates) < 3:
+            return None
+        # Đếm chuỗi mua ròng hoặc bán ròng liên tiếp tính từ phiên gần nhất
+        last_val = ff[dates[-1]]
+        if last_val == 0:
+            return None
+        is_buy = last_val > 0
+        streak = 0
+        net_sum = 0.0
+        for d in reversed(dates):
+            v = ff[d]
+            if (is_buy and v > 0) or (not is_buy and v < 0):
+                streak += 1
+                net_sum += v
+            else:
+                break
+        if streak >= 3:
+            return {
+                "ticker": tk,
+                "sector": item.get("sector", ""),
+                "direction": "BUY" if is_buy else "SELL",
+                "streak_days": streak,
+                "net_value_bil": round(net_sum / 1e9, 2),
+                "last_date": dates[-1]
+            }
+        return None
+
+    results = []
+    with ThreadPoolExecutor(max_workers=12) as executor:
+        futs = [executor.submit(_check_foreign, it) for it in items]
+        for f in as_completed(futs):
+            try:
+                r = f.result()
+                if r:
+                    results.append(r)
+            except Exception:
+                pass
+    results.sort(key=lambda x: (-x["streak_days"], -abs(x["net_value_bil"])))
+    return {"ok": True, "streaks": results}
+
+
+@app.post("/api/trades/journal")
+def api_trade_journal():
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT fund_name, ticker, action, quantity, price, total_amount, transaction_date
+            FROM portfolio_transactions
+            ORDER BY transaction_date DESC, id DESC
+            LIMIT 50
+        """)
+        rows = cur.fetchall()
+        cur.close()
+        conn.close()
+        if not rows:
+            return {"ok": True, "analysis": "Chưa có giao dịch nào để AI tổng kết."}
+
+        trades_text = "\n".join(
+            f"- {r[6].strftime('%Y-%m-%d') if r[6] else ''} | Quỹ {r[0]} | {r[2]} {r[3]} cp {r[1]} @ {float(r[4]):,.0f}đ"
+            for r in rows
+        )
+        holdings = get_portfolio_holdings()
+        port_ctx = "\n".join(
+            f"- Quỹ {h['fund_name']}: {h['current_qty']} cp {h['ticker']} (giá vốn {float(h['avg_buy_price']):,.0f}đ)"
+            for h in holdings
+        ) or "Trống"
+
+        prompt = (
+            "Hãy đóng vai Giám đốc Quản lý Quỹ cá nhân, tổng kết lại lịch sử giao dịch thực tế dưới đây của anh Phan:\n"
+            f"{trades_text}\n\n"
+            "Yêu cầu trả lời ngắn gọn, súc tích bằng tiếng Việt (HTML <b>, <i>, bullet points):\n"
+            "1. Đánh giá thói quen đi vốn & phân bổ ngành hiện tại.\n"
+            "2. Chỉ ra điểm làm tốt và sai lầm/rủi ro cần tránh (nếu có).\n"
+            "3. Đề xuất 2 hành động cụ thể cho tháng tới."
+        )
+        reply = call_conversational_ai(prompt, port_ctx, [])
+        return {"ok": True, "analysis": reply}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.get("/api/scanner")
@@ -631,8 +784,19 @@ def api_ai_paper_sync_user_funds():
         return sync_paper_from_user_funds()
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/ai/paper/checkpoint")
+def api_ai_paper_checkpoint():
+    return save_paper_checkpoint()
+
+
+@app.post("/api/ai/paper/rollback")
+def api_ai_paper_rollback():
+    res = restore_paper_checkpoint()
+    if not res.get("ok"):
+        raise HTTPException(status_code=400, detail=res.get("error", "Lỗi khôi phục mốc"))
+    return res
 
 
 @app.post("/api/ai/paper/run")

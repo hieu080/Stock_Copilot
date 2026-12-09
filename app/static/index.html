@@ -489,6 +489,7 @@
         grid-template-columns: repeat(2, 1fr);
       }
     }
+
     /* TOOLTIP */
     #global-tooltip {
       position: fixed;
@@ -505,6 +506,7 @@
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
       display: none;
     }
+
     .tip-trigger {
       display: inline-flex;
       align-items: center;
@@ -512,6 +514,7 @@
       border-bottom: 1px dashed rgba(148, 163, 184, 0.5);
       cursor: help;
     }
+
     /* AI Advisor Sub-tabs & Context Bar */
     .advisor-subtabs {
       display: inline-flex;
@@ -702,7 +705,8 @@
       </div>
       <div class="nav-label" style="margin-top:10px;">Hỗ trợ</div>
       <div class="nav-item" data-view="glossary" onclick="switchView('glossary')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round">
           <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
         </svg>
@@ -784,6 +788,9 @@
             <div class="stat-val neutral" id="stat-sim">--</div>
           </div>
         </div>
+
+        <div id="mc-risk-banner" class="card"
+          style="padding:9px 14px;font-size:12.5px;color:var(--text-muted);display:none;"></div>
 
         <div class="card">
           <div class="chart-header">
@@ -886,7 +893,18 @@
         </div>
 
         <div class="card">
-          <h3 style="font-size:14px;margin-bottom:10px;">Danh mục nắm giữ (Tổng hợp)</h3>
+          <div
+            style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <h3 style="font-size:14px;">Danh mục nắm giữ (Tổng hợp)</h3>
+            <button class="btn-ghost" style="color:var(--accent);border-color:rgba(56,189,248,0.4);"
+              onclick="runPortfolioStressTest()">Stress Test Rủi ro (30 phiên)</button>
+          </div>
+          <div id="stress-test-box"
+            style="display:none;margin-bottom:10px;padding:10px 12px;border-radius:8px;background:var(--surface-2);font-size:12.5px;">
+          </div>
+          <div id="risk-guard-banner"
+            style="display:none;margin-bottom:10px;padding:9px 12px;border-radius:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.45);color:#fbbf24;font-size:12.5px;">
+          </div>
           <div id="portfolio-container" style="color:var(--text-muted);font-size:13px;">Đang tải...</div>
         </div>
 
@@ -905,6 +923,12 @@
                 <option value="SELL">Chỉ BÁN (SELL)</option>
               </select>
             </div>
+          </div>
+          <div style="margin-bottom:8px;"><button class="btn-ghost"
+              style="color:var(--accent);border-color:rgba(56,189,248,0.4);" onclick="runTradeJournal()">AI Tổng kết Bài
+              học (Trade Journal)</button></div>
+          <div id="trade-journal-box"
+            style="display:none;margin-bottom:10px;padding:12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);font-size:13px;line-height:1.5;">
           </div>
           <div id="trades-history-container" style="color:var(--text-muted);font-size:13px;">Đang tải...</div>
         </div>
@@ -933,13 +957,15 @@
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
           <div class="card">
-            <div style="font-size:13px;color:var(--text-muted);margin-bottom:6px;">Nhịp đập thị trường chung (VN30)</div>
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:6px;">Nhịp đập thị trường chung (VN30)
+            </div>
             <div id="dash-regime-badge" style="font-size:17px;font-weight:700;margin-bottom:6px;">Đang đánh giá...</div>
             <div id="dash-regime-advice" style="font-size:12.5px;color:var(--text-muted);line-height:1.45;"></div>
           </div>
           <div class="card">
             <div style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">Phân bổ vốn hiện tại</div>
-            <div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--surface-2);margin-bottom:8px;">
+            <div
+              style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--surface-2);margin-bottom:8px;">
               <div id="bar-cash" style="background:var(--accent);width:50%;transition:width 0.3s;"></div>
               <div id="bar-stock" style="background:var(--green);width:50%;transition:width 0.3s;"></div>
             </div>
@@ -951,7 +977,8 @@
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
             <div>
               <strong style="font-size:14px;">Cơ hội & Cảnh báo nổi bật hôm nay</strong>
-              <span style="font-size:12px;color:var(--text-muted);margin-left:8px;">Chỉ lọc các mã có dòng tiền đột biến hoặc mẫu hình nến rõ ràng</span>
+              <span style="font-size:12px;color:var(--text-muted);margin-left:8px;">Chỉ lọc các mã có dòng tiền đột biến
+                hoặc mẫu hình nến rõ ràng</span>
             </div>
             <button class="btn-ghost" onclick="loadScanner()">Làm mới</button>
           </div>
@@ -963,9 +990,12 @@
       <section id="view-glossary" class="view-section">
         <div class="toolbar">
           <strong style="font-size:14px;">Chú thích & Giải thích Thuật ngữ</strong>
-          <input id="glossary-search" type="text" placeholder="Tìm thuật ngữ (VD: NAV, Pinbar, T+5)..." oninput="renderGlossary()" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:13px;width:260px;" />
+          <input id="glossary-search" type="text" placeholder="Tìm thuật ngữ (VD: NAV, Pinbar, T+5)..."
+            oninput="renderGlossary()"
+            style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:13px;width:260px;" />
         </div>
-        <div id="glossary-container" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;"></div>
+        <div id="glossary-container"
+          style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;"></div>
       </section>
 
       <!-- VIEW: SCANNER -->
@@ -986,6 +1016,15 @@
           </div>
         </div>
         <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:13.5px;color:var(--accent);">Dấu chân Cá mập: Khối ngoại gom / xả ròng liên tiếp
+              (3+ phiên)</strong>
+            <button class="btn-ghost" onclick="loadForeignStreaks()">Quét khối ngoại</button>
+          </div>
+          <div id="foreign-streak-box" style="font-size:13px;color:var(--text-muted);">Đang quét dòng tiền khối ngoại...
+          </div>
+        </div>
+        <div class="card">
           <div id="scanner-table-box" style="font-size:13px;color:var(--text-muted);">Đang quét dữ liệu...</div>
         </div>
       </section>
@@ -997,27 +1036,42 @@
             <strong style="font-size:14px;">Trợ lý Gợi ý &amp; AI Đầu tư (Mô hình V7)</strong>
             <div class="advisor-subtabs">
               <button class="advisor-subtab active" data-atab="recs" onclick="switchAdvisorTab('recs')">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                  <polyline points="16 7 22 7 22 13"></polyline>
+                </svg>
                 <span>Gợi ý Hôm nay</span>
               </button>
               <button class="advisor-subtab" data-atab="paper" onclick="switchAdvisorTab('paper')">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                  <circle cx="12" cy="12" r="2"></circle>
+                  <path d="M6 12h.01M18 12h.01"></path>
+                </svg>
                 <span>Quỹ AI Đầu tư ảo</span>
               </button>
               <button class="advisor-subtab" data-atab="tm" onclick="switchAdvisorTab('tm')">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
                 <span>Cỗ máy Thời gian</span>
               </button>
             </div>
           </div>
           <div class="toolbar-group">
-            <span id="advisor-status" style="font-size:12px;color:var(--text-muted);">61 mã đa ngành | Đã lưu PostgreSQL</span>
+            <span id="advisor-status" style="font-size:12px;color:var(--text-muted);">61 mã đa ngành | Đã lưu
+              PostgreSQL</span>
           </div>
         </div>
 
         <!-- SUB-TAB 1: GỢI Ý ĐẦU TƯ HÔM NAY -->
         <div id="advisor-pane-recs" class="advisor-pane active">
-          <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div class="card"
+            style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <div class="ctx-bar" id="ai-market-ctx-bar">
               <span class="ctx-pill">VN30: <strong style="color:var(--text);">--</strong></span>
               <span class="ctx-pill">USD/VND (20p): <strong>--</strong></span>
@@ -1025,52 +1079,88 @@
               <span class="ctx-pill">Thép HRC (20p): <strong>--</strong></span>
             </div>
             <button class="btn btn-primary btn-icon" onclick="loadAiRecommendations(true)">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
               <span>Làm mới phân tích</span>
             </button>
           </div>
 
           <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap;">
+            <div
+              style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap;">
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <select id="rec-filter-action" onchange="renderFilteredRecommendations()" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:12.5px;">
+                <select id="rec-filter-action" onchange="renderFilteredRecommendations()"
+                  style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:12.5px;">
                   <option value="ALL">Tất cả khuyến nghị</option>
                   <option value="BUY_ONLY">Nên Mua (Điểm từ 65)</option>
                   <option value="HOLD_ONLY">Theo dõi / Nắm giữ</option>
                 </select>
-                <select id="rec-filter-sector" onchange="renderFilteredRecommendations()" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:12.5px;">
+                <select id="rec-filter-sector" onchange="renderFilteredRecommendations()"
+                  style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:12.5px;">
                   <option value="ALL">Tất cả nhóm ngành</option>
                 </select>
-                <input id="rec-search-ticker" type="text" placeholder="Tìm mã (VD: FPT, HAH)..." oninput="renderFilteredRecommendations()"
+                <input id="rec-search-ticker" type="text" placeholder="Tìm mã (VD: FPT, HAH)..."
+                  oninput="renderFilteredRecommendations()"
                   style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:12.5px;width:165px;" />
               </div>
               <div id="rec-count-label" style="font-size:12px;color:var(--text-muted);">--</div>
             </div>
-            <div id="ai-rec-box" style="font-size:13px;color:var(--text-muted);overflow-x:auto;">Đang tải dữ liệu gợi ý...</div>
+            <div id="ai-rec-box" style="font-size:13px;color:var(--text-muted);overflow-x:auto;">Đang tải dữ liệu gợi
+              ý...</div>
           </div>
         </div>
 
         <!-- SUB-TAB 2: QUỸ AI ĐẦU TƯ ẢO (PAPER TRADING) -->
         <div id="advisor-pane-paper" class="advisor-pane">
-          <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div class="card"
+            style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <div>
               <div style="font-size:13.5px;font-weight:700;">Quỹ AI Đầu tư Ảo (Paper Trading)</div>
               <div id="paper-last-run" style="font-size:11.5px;color:var(--text-muted);">Chưa chạy phiên nào</div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <button class="btn" onclick="setQuickPaperAmount(20000000)" style="font-size:11.5px;padding:5px 8px;">20tr</button>
-              <button class="btn" onclick="setQuickPaperAmount(50000000)" style="font-size:11.5px;padding:5px 8px;">50tr</button>
-              <button class="btn" onclick="setQuickPaperAmount(100000000)" style="font-size:11.5px;padding:5px 8px;">100tr</button>
-              <input id="paper-fund-amount" type="number" min="1000000" step="1000000" placeholder="Nhập vốn (VD: 20000000)"
+              <button class="btn" onclick="setQuickPaperAmount(20000000)"
+                style="font-size:11.5px;padding:5px 8px;">20tr</button>
+              <button class="btn" onclick="setQuickPaperAmount(50000000)"
+                style="font-size:11.5px;padding:5px 8px;">50tr</button>
+              <button class="btn" onclick="setQuickPaperAmount(100000000)"
+                style="font-size:11.5px;padding:5px 8px;">100tr</button>
+              <input id="paper-fund-amount" type="number" min="1000000" step="1000000"
+                placeholder="Nhập vốn (VD: 20000000)"
                 style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:12.5px;width:185px;" />
               <button class="btn" onclick="fundAiPaper('DEPOSIT')" style="font-size:12px;">Nạp thêm</button>
               <button class="btn" onclick="fundAiPaper('RESET')" style="font-size:12px;">Khởi tạo lại</button>
-              <button class="btn btn-icon" onclick="syncPaperFromUserFunds()" style="font-size:12px;" title="Lấy toàn bộ tiền mặt và cổ phiếu từ các quỹ của bạn">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+              <button class="btn btn-icon" onclick="syncPaperFromUserFunds()" style="font-size:12px;"
+                title="Lấy toàn bộ tiền mặt và cổ phiếu từ các quỹ của bạn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <polyline points="1 20 1 14 7 14"></polyline>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
                 <span>Đồng bộ từ Quỹ của tôi</span>
               </button>
+              <button id="btn-checkpoint" class="btn btn-icon" onclick="savePaperCheckpoint()"
+                style="font-size:12px;color:var(--amber);border-color:rgba(245,158,11,0.4);"
+                title="Lưu trạng thái Quỹ AI hiện tại làm mốc">
+                <span>Cắm mốc</span>
+              </button>
+              <button id="btn-rollback" class="btn btn-icon" onclick="restorePaperCheckpoint()"
+                style="font-size:12px;color:var(--red);border-color:rgba(239,68,68,0.4);opacity:0.45;pointer-events:none;"
+                title="Khôi phục Quỹ AI về đúng mốc đã cắm">
+                <span>Reset mốc</span>
+              </button>
+              <span id="checkpoint-badge"
+                style="font-size:11.5px;padding:4px 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-muted);">Chưa
+                có mốc</span>
               <button class="btn btn-primary btn-icon" onclick="runAiPaperSession()" style="font-size:12px;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
                 <span>AI Giao dịch Phiên này</span>
               </button>
             </div>
@@ -1080,12 +1170,14 @@
             <div class="card">
               <div class="stat-label">Tài sản ròng AI (NAV)</div>
               <div class="stat-val" id="paper-nav">--</div>
-              <div id="paper-deposited" style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">Vốn đã cấp: --</div>
+              <div id="paper-deposited" style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">Vốn đã cấp: --
+              </div>
             </div>
             <div class="card">
               <div class="stat-label">Tiền mặt khả dụng</div>
               <div class="stat-val" id="paper-cash">--</div>
-              <div id="paper-mkt-val" style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">Giá trị CP: --</div>
+              <div id="paper-mkt-val" style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">Giá trị CP: --
+              </div>
             </div>
             <div class="card">
               <div class="stat-label">Lãi / Lỗ thực tế</div>
@@ -1095,40 +1187,52 @@
             <div class="card">
               <div class="stat-label">Tỷ lệ thắng (Win Rate)</div>
               <div class="stat-val" id="paper-winrate">--</div>
-              <div id="paper-closed-cnt" style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">0 lệnh đã đóng</div>
+              <div id="paper-closed-cnt" style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">0 lệnh đã đóng
+              </div>
             </div>
           </div>
 
-          <div id="paper-exec-banner" style="display:none;padding:10px 12px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent);font-size:12.5px;"></div>
+          <div id="paper-exec-banner"
+            style="display:none;padding:10px 12px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent);font-size:12.5px;">
+          </div>
 
           <div id="paper-chart-card" class="card" style="display:none;">
-            <div style="font-size:12.5px;font-weight:600;margin-bottom:8px;color:var(--text-muted);">Đường cong NAV Quỹ AI theo phiên</div>
+            <div style="font-size:12.5px;font-weight:600;margin-bottom:8px;color:var(--text-muted);">Đường cong NAV Quỹ
+              AI theo phiên</div>
             <div id="paper-chart-container" style="height:200px;width:100%;"></div>
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
             <div class="card">
-              <div style="font-size:12.5px;font-weight:600;margin-bottom:8px;color:var(--text-muted);">Cổ phiếu AI đang nắm giữ</div>
-              <div id="paper-positions-box" style="font-size:12.5px;color:var(--text-muted);overflow-x:auto;">Quỹ AI hiện đang giữ 100% tiền mặt.</div>
+              <div style="font-size:12.5px;font-weight:600;margin-bottom:8px;color:var(--text-muted);">Cổ phiếu AI đang
+                nắm giữ</div>
+              <div id="paper-positions-box" style="font-size:12.5px;color:var(--text-muted);overflow-x:auto;">Quỹ AI
+                hiện đang giữ 100% tiền mặt.</div>
             </div>
             <div class="card">
-              <div style="font-size:12.5px;font-weight:600;margin-bottom:8px;color:var(--text-muted);">Nhật ký lệnh AI gần nhất</div>
-              <div id="paper-trades-box" style="font-size:12.5px;color:var(--text-muted);max-height:280px;overflow-y:auto;">Chưa có lệnh nào.</div>
+              <div style="font-size:12.5px;font-weight:600;margin-bottom:8px;color:var(--text-muted);">Nhật ký lệnh AI
+                gần nhất</div>
+              <div id="paper-trades-box"
+                style="font-size:12.5px;color:var(--text-muted);max-height:280px;overflow-y:auto;">Chưa có lệnh nào.
+              </div>
             </div>
           </div>
         </div>
 
         <!-- SUB-TAB 3: CỖ MÁY THỜI GIAN (BACKTEST) -->
         <div id="advisor-pane-tm" class="advisor-pane">
-          <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div class="card"
+            style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <div>
               <div style="font-size:13.5px;font-weight:700;">Cỗ máy Thời gian — Kiểm chứng Quá khứ (V7)</div>
-              <div style="font-size:11.5px;color:var(--text-muted);">Khớp lệnh T+1 thực tế: Trần/Sàn, Thanh khoản 5%, Trượt giá 0.3%, Phí 0.08% mua / 0.18% bán</div>
+              <div style="font-size:11.5px;color:var(--text-muted);">Khớp lệnh T+1 thực tế: Trần/Sàn, Thanh khoản 5%,
+                Trượt giá 0.3%, Phí 0.08% mua / 0.18% bán</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <input id="bt-capital" type="number" value="20000000" min="1000000" step="1000000"
                 style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:12.5px;width:145px;" />
-              <select id="bt-days" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:12.5px;">
+              <select id="bt-days"
+                style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-size:12.5px;">
                 <option value="90">3 tháng trước</option>
                 <option value="180">6 tháng trước</option>
                 <option value="365" selected>1 năm trước</option>
@@ -1136,13 +1240,18 @@
                 <option value="5500">Từ 2012 (~15 năm)</option>
               </select>
               <button class="btn btn-primary btn-icon" onclick="startTimeMachineUI()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
                 <span>Bắt đầu từ quá khứ</span>
               </button>
             </div>
           </div>
 
-          <div id="tm-controls-bar" class="card" style="display:none;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div id="tm-controls-bar" class="card"
+            style="display:none;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <div>
               <span style="font-size:12px;color:var(--text-muted);">Ngày giả lập:</span>
               <strong id="tm-cur-date" style="color:var(--accent);font-size:14px;margin-left:4px;">--</strong>
@@ -1151,12 +1260,20 @@
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <button class="btn" onclick="stepTimeMachineUI(1)" style="font-size:12px;">+1 phiên</button>
               <button class="btn" onclick="stepTimeMachineUI(5)" style="font-size:12px;">+5 phiên</button>
-              <button id="tm-play-btn" class="btn btn-primary btn-icon" onclick="toggleTimeMachineAuto()" style="font-size:12px;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              <button id="tm-play-btn" class="btn btn-primary btn-icon" onclick="toggleTimeMachineAuto()"
+                style="font-size:12px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
                 <span>Tự động chạy</span>
               </button>
               <button id="tm-ff-btn" class="btn btn-icon" onclick="fastForwardTimeMachineUI()" style="font-size:12px;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 22 12 13 5 13 19"></polygon><polygon points="2 19 11 12 2 5 2 19"></polygon></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 19 22 12 13 5 13 19"></polygon>
+                  <polygon points="2 19 11 12 2 5 2 19"></polygon>
+                </svg>
                 <span>Tua hết</span>
               </button>
             </div>
@@ -1188,7 +1305,8 @@
           </div>
 
           <div id="bt-chart-card" class="card" style="display:none;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px;color:var(--text-muted);">
+            <div
+              style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px;color:var(--text-muted);">
               <span>Đường cong tài sản NAV (Xanh: Quỹ AI | Hổ phách nét đứt: VN30)</span>
             </div>
             <div id="bt-chart-container" style="height:260px;width:100%;"></div>
@@ -1196,17 +1314,20 @@
 
           <div id="tm-live-details" style="display:none;grid-template-columns:1fr 1fr;gap:12px;">
             <div class="card">
-              <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-muted);">Cổ phiếu AI đang giữ tại ngày giả lập</div>
+              <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-muted);">Cổ phiếu AI đang
+                giữ tại ngày giả lập</div>
               <div id="tm-positions-box" style="font-size:12px;color:var(--text-muted);">Chưa giữ mã nào.</div>
             </div>
             <div class="card">
-              <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-muted);">Lệnh AI vừa đặt (chờ khớp phiên T+1)</div>
+              <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-muted);">Lệnh AI vừa đặt
+                (chờ khớp phiên T+1)</div>
               <div id="tm-pending-box" style="font-size:12px;color:var(--text-muted);">Không có lệnh chờ.</div>
             </div>
           </div>
 
           <div id="bt-trades-card" class="card">
-            <div id="bt-trades-box" style="font-size:12.5px;color:var(--text-muted);max-height:280px;overflow-y:auto;">Chọn vốn và khoảng thời gian rồi nhấn "Bắt đầu từ quá khứ" để theo dõi AI đầu tư từng phiên.</div>
+            <div id="bt-trades-box" style="font-size:12.5px;color:var(--text-muted);max-height:280px;overflow-y:auto;">
+              Chọn vốn và khoảng thời gian rồi nhấn "Bắt đầu từ quá khứ" để theo dõi AI đầu tư từng phiên.</div>
           </div>
         </div>
       </section>
@@ -1239,16 +1360,50 @@
   </div>
 
   <div id="global-tooltip"></div>
-  <div id="login-overlay" style="position:fixed;inset:0;z-index:10000;background:rgba(9,13,22,0.96);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
+  <!-- Custom Loading Modal -->
+  <div id="custom-loading-modal"
+    style="position:fixed;inset:0;z-index:10050;background:rgba(9,13,22,0.75);display:none;align-items:center;justify-content:center;backdrop-filter:blur(3px);">
+    <div class="card" style="padding:20px 26px;display:flex;align-items:center;gap:14px;border-color:var(--accent);">
+      <div
+        style="width:22px;height:22px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;">
+      </div>
+      <span id="custom-loading-text" style="font-size:13.5px;font-weight:600;">Đang xử lý...</span>
+    </div>
+  </div>
+  <!-- Custom Confirm / Alert Modal -->
+  <div id="custom-dialog-modal"
+    style="position:fixed;inset:0;z-index:10060;background:rgba(9,13,22,0.78);display:none;align-items:center;justify-content:center;backdrop-filter:blur(3px);">
+    <div class="card"
+      style="width:360px;max-width:92vw;padding:20px;display:flex;flex-direction:column;gap:14px;border-color:var(--border);">
+      <div id="custom-dialog-title" style="font-size:14.5px;font-weight:700;color:var(--accent);">Xác nhận</div>
+      <div id="custom-dialog-msg" style="font-size:13px;color:var(--text);line-height:1.5;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button id="custom-dialog-cancel" class="btn-ghost">Hủy</button>
+        <button id="custom-dialog-ok" class="btn btn-primary">Đồng ý</button>
+      </div>
+    </div>
+  </div>
+  <style>
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+  <div id="login-overlay"
+    style="position:fixed;inset:0;z-index:10000;background:rgba(9,13,22,0.96);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
     <div class="card" style="width:340px;padding:24px;display:flex;flex-direction:column;gap:14px;">
       <div style="text-align:center;">
         <div style="font-size:18px;font-weight:700;color:var(--accent);">STOCK COPILOT</div>
         <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">Đăng nhập để truy cập hệ thống</div>
       </div>
-      <input id="login-user" type="text" placeholder="Tài khoản" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13.5px;outline:none;" />
-      <input id="login-pass" type="password" placeholder="Mật khẩu" onkeydown="if(event.key==='Enter') doLogin()" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13.5px;outline:none;" />
+      <input id="login-user" type="text" placeholder="Tài khoản"
+        style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13.5px;outline:none;" />
+      <input id="login-pass" type="password" placeholder="Mật khẩu" onkeydown="if(event.key==='Enter') doLogin()"
+        style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13.5px;outline:none;" />
       <div id="login-err" style="font-size:12px;color:var(--red);min-height:16px;"></div>
-      <button class="btn btn-primary" style="justify-content:center;padding:10px;" onclick="doLogin()">Đăng nhập</button>
+      <button class="btn btn-primary" style="justify-content:center;padding:10px;" onclick="doLogin()">Đăng
+        nhập</button>
     </div>
   </div>
   <script>
@@ -1447,20 +1602,35 @@
       try {
         const res = await fetch("/api/portfolio");
         const data = await res.json();
-        const s = data.summary || { total_invested: 0, total_market_value: 0, total_pnl: 0, total_pnl_pct: 0 };
-        document.getElementById("dash-invested").textContent = Number(s.total_invested).toLocaleString("vi-VN") + " đ";
-        document.getElementById("dash-mktval").textContent = Number(s.total_market_value).toLocaleString("vi-VN") + " đ";
-        const pnlEl = document.getElementById("dash-pnl");
-        pnlEl.textContent = (s.total_pnl >= 0 ? "+" : "") + Number(s.total_pnl).toLocaleString("vi-VN") + " đ";
-        pnlEl.className = "stat-val " + (s.total_pnl >= 0 ? "up" : "down");
-        const pctEl = document.getElementById("dash-pnl-pct");
-        pctEl.textContent = (s.total_pnl_pct >= 0 ? "+" : "") + s.total_pnl_pct + "%";
-        pctEl.className = "stat-val " + (s.total_pnl_pct >= 0 ? "up" : "down");
 
         const box = document.getElementById("portfolio-container");
+        const rgBanner = document.getElementById("risk-guard-banner");
         if (!data.holdings || data.holdings.length === 0) {
           box.innerHTML = "Chưa có cổ phiếu nào trong danh mục.";
+          if (rgBanner) rgBanner.style.display = "none";
           return;
+        }
+        // Risk Guard: Kiểm tra tỷ trọng ngành > 40%
+        if (rgBanner) {
+          const secTotals = {};
+          let totMkt = 0;
+          data.holdings.forEach(h => {
+            const mv = Number(h.market_value || 0);
+            const sec = (tickerInfoMap[h.ticker] && tickerInfoMap[h.ticker].sector) ? tickerInfoMap[h.ticker].sector : "Khác";
+            secTotals[sec] = (secTotals[sec] || 0) + mv;
+            totMkt += mv;
+          });
+          const warnings = Object.entries(secTotals)
+            .map(([sec, val]) => ({ sec, pct: totMkt > 0 ? (val / totMkt * 100) : 0 }))
+            .filter(x => x.pct > 40);
+          if (warnings.length > 0) {
+            rgBanner.style.display = "block";
+            rgBanner.innerHTML = "<strong>Cảnh báo Risk Guard (Quá tải ngành):</strong> " +
+              warnings.map(w => `Nhóm <strong>${w.sec}</strong> đang chiếm <strong>${w.pct.toFixed(1)}%</strong> danh mục (> 40%)`).join("; ") +
+              ". Nên cân nhắc phân tán rủi ro sang ngành khác.";
+          } else {
+            rgBanner.style.display = "none";
+          }
         }
         box.innerHTML = `<table><thead><tr><th>Mã</th><th>Quỹ</th><th>SL</th><th>Giá vốn</th><th>Giá TT</th><th>Lãi/Lỗ</th></tr></thead><tbody>` +
           data.holdings.map(h => `<tr class="clickable" onclick="document.getElementById('ticker-input').value='${h.ticker}'; switchView('chart'); loadChart();">
@@ -1743,6 +1913,17 @@
             `<span class="${pf.summary.expected_ret_t10_pct >= 0 ? 'up' : 'down'}">${pf.summary.expected_ret_t10_pct > 0 ? '+' : ''}${pf.summary.expected_ret_t10_pct}%</span>`;
           document.getElementById("stat-sim").textContent = pf.summary.avg_similarity + "%";
 
+          const mc = data.monte_carlo;
+          const mcBanner = document.getElementById("mc-risk-banner");
+          if (mc && mc.ok && mcBanner) {
+            const p20End = mc.p20[mc.p20.length - 1];
+            const p80End = mc.p80[mc.p80.length - 1];
+            mcBanner.style.display = "block";
+            mcBanner.innerHTML = `<strong style="color:var(--accent);">Monte Carlo (500 kịch bản ${fc} phiên):</strong> ` +
+              `Biên độ dao động dự kiến <strong style="color:var(--text);">${Number(p20End).toLocaleString("vi-VN")} đ — ${Number(p80End).toLocaleString("vi-VN")} đ</strong> ` +
+              `(Biến động/phiên: <strong>±${mc.daily_volatility_pct}%</strong> • Xác suất tăng: <strong>${mc.win_prob_pct}%</strong> • Gợi ý cắt lỗ an toàn dưới: <strong class="down">${Number(p20End).toLocaleString("vi-VN")} đ</strong>)`;
+          }
+
           const tbody = document.getElementById("analogues-body");
           tbody.innerHTML = pf.analogues.map(a => `
             <tr class="clickable" onclick="if('${a.ticker}'==='${tk}'){ zoomToRange('${a.start_date}', '${a.end_date}'); } else { document.getElementById('ticker-input').value='${a.ticker}'; loadChart(); }">
@@ -1797,6 +1978,68 @@
       chart.timeScale().setVisibleRange({ from: fromDate, to: toDate });
     }
 
+    async function runPortfolioStressTest() {
+      const box = document.getElementById("stress-test-box");
+      if (!box) return;
+      box.style.display = "block";
+      box.innerHTML = "<i>Đang chạy 500 kịch bản Monte Carlo cho danh mục (30 phiên tới)...</i>";
+      try {
+        const res = await fetch("/api/portfolio/stress-test?horizon=30");
+        const d = await res.json();
+        if (!d.ok) {
+          box.textContent = d.error || "Không thể chạy Stress Test.";
+          return;
+        }
+        box.innerHTML = `
+          <div style="font-weight:700;color:var(--accent);margin-bottom:6px;">Kết quả Stress Test Danh mục (30 phiên tới — 500 kịch bản):</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+            <div><span style="color:var(--text-muted);">Kịch bản Rủi ro (P20):</span><br/><strong class="down">${Number(d.p20_value).toLocaleString("vi-VN")} đ (${d.p20_pct}%)</strong></div>
+            <div><span style="color:var(--text-muted);">Kịch bản Trung bình (P50):</span><br/><strong style="color:var(--text);">${Number(d.p50_value).toLocaleString("vi-VN")} đ (${d.p50_pct >= 0 ? '+' : ''}${d.p50_pct}%)</strong></div>
+            <div><span style="color:var(--text-muted);">Kịch bản Tích cực (P80):</span><br/><strong class="up">${Number(d.p80_value).toLocaleString("vi-VN")} đ (+${d.p80_pct}%)</strong></div>
+          </div>
+        `;
+      } catch (e) {
+        box.textContent = "Lỗi chạy Stress Test: " + e.message;
+      } finally { hideLoading(); }
+    }
+
+    async function loadForeignStreaks() {
+      const box = document.getElementById("foreign-streak-box");
+      if (!box) return;
+      try {
+        const res = await fetch("/api/scanner/foreign-streak");
+        const d = await res.json();
+        const list = d.streaks || [];
+        if (list.length === 0) {
+          box.innerHTML = "Chưa phát hiện mã nào có chuỗi khối ngoại gom/xả liên tiếp >= 3 phiên.";
+          return;
+        }
+        box.innerHTML = `<table><thead><tr><th>Mã</th><th>Ngành</th><th>Chiều</th><th>Chuỗi liên tiếp</th><th>Tổng ròng</th></tr></thead><tbody>` +
+          list.slice(0, 12).map(s => `<tr class="clickable" onclick="document.getElementById('ticker-input').value='${s.ticker}'; switchView('chart'); loadChart();">
+            <td data-ticker="${s.ticker}"><strong>${s.ticker}</strong></td>
+            <td>${s.sector}</td>
+            <td class="${s.direction === 'BUY' ? 'up' : 'down'}">${s.direction === 'BUY' ? 'Gom ròng' : 'Xả ròng'}</td>
+            <td><strong>${s.streak_days} phiên</strong></td>
+            <td class="${s.net_value_bil >= 0 ? 'up' : 'down'}">${s.net_value_bil > 0 ? '+' : ''}${s.net_value_bil} tỷ</td>
+          </tr>`).join("") + `</tbody></table>`;
+      } catch (e) { box.textContent = "Lỗi quét khối ngoại."; }
+    }
+
+    async function runTradeJournal() {
+      const box = document.getElementById("trade-journal-box");
+      if (!box) return;
+      box.style.display = "block";
+      box.innerHTML = "<i>AI đang đọc toàn bộ lịch sử giao dịch để tổng kết bài học...</i>";
+      showLoading("Đang chạy 500 kịch bản Monte Carlo...");
+      showLoading("AI đang tổng kết nhật ký giao dịch...");
+      try {
+        const res = await fetch("/api/trades/journal", { method: "POST" });
+        const d = await res.json();
+        box.innerHTML = d.analysis || "Không có dữ liệu phân tích.";
+      } catch (e) { box.textContent = "Lỗi phân tích nhật ký: " + e.message; }
+      finally { hideLoading(); }
+    }
+
     function resetZoom() {
       chart.timeScale().fitContent();
     }
@@ -1849,6 +2092,7 @@
           loadPortfolio();
           loadTradesHistory();
           loadScanner();
+          loadForeignStreaks();
           loadChart();
           loadAiPaperStatus();
         } else {
@@ -1936,7 +2180,7 @@
           const res = await fetch("/api/ai/timemachine/status");
           const data = await res.json();
           if (data && data.ok) _renderTimeMachine(data);
-        } catch (e) {}
+        } catch (e) { }
       }
     }
 
@@ -2154,7 +2398,8 @@
         const res = await fetch("/api/ai/paper/status");
         const data = await res.json();
         _renderPaperStatus(data);
-      } catch (e) {}
+        updateCheckpointUI(data.checkpoint_time);
+      } catch (e) { }
     }
 
     async function fundAiPaper(mode) {
@@ -2175,9 +2420,110 @@
         const data = await res.json();
         if (!res.ok) { alert(data.detail || "Không thể cấp vốn."); return; }
         _renderPaperStatus(data);
+        updateCheckpointUI(data.checkpoint_time);
       } catch (e) {
         alert("Lỗi kết nối khi cấp vốn.");
       }
+    }
+
+    function showLoading(msg = "Đang xử lý...") {
+      const m = document.getElementById("custom-loading-modal");
+      const t = document.getElementById("custom-loading-text");
+      if (t) t.textContent = msg;
+      if (m) m.style.display = "flex";
+    }
+    function hideLoading() {
+      const m = document.getElementById("custom-loading-modal");
+      if (m) m.style.display = "none";
+    }
+    function customConfirm(msg, title = "Xác nhận") {
+      return new Promise((resolve) => {
+        const m = document.getElementById("custom-dialog-modal");
+        document.getElementById("custom-dialog-title").textContent = title;
+        document.getElementById("custom-dialog-msg").textContent = msg;
+        const cancelBtn = document.getElementById("custom-dialog-cancel");
+        const okBtn = document.getElementById("custom-dialog-ok");
+        cancelBtn.style.display = "inline-flex";
+        m.style.display = "flex";
+        const cleanup = (val) => { m.style.display = "none"; cancelBtn.onclick = null; okBtn.onclick = null; resolve(val); };
+        cancelBtn.onclick = () => cleanup(false);
+        okBtn.onclick = () => cleanup(true);
+      });
+    }
+    function customAlert(msg, title = "Thông báo") {
+      return new Promise((resolve) => {
+        const m = document.getElementById("custom-dialog-modal");
+        document.getElementById("custom-dialog-title").textContent = title;
+        document.getElementById("custom-dialog-msg").textContent = msg;
+        const cancelBtn = document.getElementById("custom-dialog-cancel");
+        const okBtn = document.getElementById("custom-dialog-ok");
+        cancelBtn.style.display = "none";
+        m.style.display = "flex";
+        okBtn.onclick = () => { m.style.display = "none"; okBtn.onclick = null; resolve(true); };
+      });
+    }
+
+    function showToast(msg, isError = false) {
+      let t = document.getElementById("ui-toast");
+      if (!t) {
+        t = document.createElement("div");
+        t.id = "ui-toast";
+        t.style.cssText = "position:fixed;bottom:22px;right:22px;z-index:10001;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:opacity 0.25s;";
+        document.body.appendChild(t);
+      }
+      t.style.background = isError ? "#7f1d1d" : "#064e3b";
+      t.style.color = "#f8fafc";
+      t.style.border = isError ? "1px solid #ef4444" : "1px solid #22c55e";
+      t.textContent = msg;
+      t.style.opacity = "1";
+      t.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.opacity = "0"; setTimeout(() => t.style.display = "none", 250); }, 3500);
+    }
+
+    function updateCheckpointUI(cpTime) {
+      const badge = document.getElementById("checkpoint-badge");
+      const btnRb = document.getElementById("btn-rollback");
+      if (!badge || !btnRb) return;
+      if (cpTime) {
+        badge.textContent = "Đã cắm mốc: " + cpTime;
+        badge.style.color = "#22c55e";
+        badge.style.borderColor = "rgba(34,197,94,0.4)";
+        btnRb.style.opacity = "1";
+        btnRb.style.pointerEvents = "auto";
+      } else {
+        badge.textContent = "Chưa có mốc";
+        badge.style.color = "var(--text-muted)";
+        badge.style.borderColor = "var(--border)";
+        btnRb.style.opacity = "0.45";
+        btnRb.style.pointerEvents = "none";
+      }
+    }
+
+    async function savePaperCheckpoint() {
+      const btn = document.getElementById("btn-checkpoint");
+      if (btn) btn.style.opacity = "0.6";
+      try {
+        const res = await fetch("/api/ai/paper/checkpoint", { method: "POST" });
+        const data = await res.json();
+        showToast(data.message || "Đã cắm mốc thành công!");
+        loadAiPaperStatus();
+      } catch (e) { showToast("Lỗi cắm mốc.", true); }
+      if (btn) btn.style.opacity = "1";
+    }
+
+    async function restorePaperCheckpoint() {
+      if (!(await customConfirm("Khôi phục Quỹ AI về lại đúng trạng thái lúc Cắm mốc?"))) return;
+      try {
+        const res = await fetch("/api/ai/paper/rollback", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || "Chưa có mốc nào được cắm!", true);
+          return;
+        }
+        showToast(data.message || "Đã khôi phục về mốc!");
+        loadAiPaperStatus();
+      } catch (e) { showToast("Lỗi reset mốc.", true); }
     }
 
     async function syncPaperFromUserFunds() {
@@ -2195,6 +2541,7 @@
           return;
         }
         _renderPaperStatus(data);
+        updateCheckpointUI(data.checkpoint_time);
         banner.innerHTML = `<span class="btn-icon" style="color:var(--green);">${SVG_ICONS.check}<span>Đã đồng bộ thành công tài sản thực tế (NAV: <b>${Number(data.nav || 0).toLocaleString("vi-VN")} đ</b>, Tiền mặt: <b>${Number(data.cash || 0).toLocaleString("vi-VN")} đ</b>, ${data.positions.length} mã cổ phiếu).</span></span>`;
       } catch (e) {
         banner.innerHTML = `<span class="btn-icon" style="color:var(--red);">${SVG_ICONS.alert}<span>Lỗi kết nối khi đồng bộ quỹ.</span></span>`;
@@ -2213,6 +2560,7 @@
           return;
         }
         _renderPaperStatus(data);
+        updateCheckpointUI(data.checkpoint_time);
         const execs = data.executed_actions || [];
         if (execs.length === 0) {
           banner.innerHTML = `<span class="btn-icon" style="color:var(--green);">${SVG_ICONS.check}<span>AI đã hoàn tất quét phiên này: Chưa có lệnh mua/bán mới (đang giữ trạng thái hiện tại).</span></span>`;
@@ -2289,33 +2637,33 @@
       const positions = data.positions || [];
       posBox.innerHTML = positions.length
         ? `<table><thead><tr><th>Mã</th><th>SL</th><th>Giá vốn</th><th>Giá ngày</th><th>Lãi/Lỗ</th></tr></thead><tbody>` +
-          positions.map(p => {
-            const cls = p.pnl >= 0 ? "color:var(--green)" : "color:var(--red)";
-            return `<tr><td><strong>${p.ticker}</strong></td><td>${Number(p.qty).toLocaleString("vi-VN")}</td><td>${Number(p.avg_price).toLocaleString("vi-VN")}</td><td>${Number(p.cur_price).toLocaleString("vi-VN")}</td><td style="${cls}">${p.pnl >= 0 ? "+" : ""}${p.pnl_pct}%</td></tr>`;
-          }).join("") + `</tbody></table>`
+        positions.map(p => {
+          const cls = p.pnl >= 0 ? "color:var(--green)" : "color:var(--red)";
+          return `<tr><td><strong>${p.ticker}</strong></td><td>${Number(p.qty).toLocaleString("vi-VN")}</td><td>${Number(p.avg_price).toLocaleString("vi-VN")}</td><td>${Number(p.cur_price).toLocaleString("vi-VN")}</td><td style="${cls}">${p.pnl >= 0 ? "+" : ""}${p.pnl_pct}%</td></tr>`;
+        }).join("") + `</tbody></table>`
         : "Đang giữ 100% tiền mặt.";
 
       const pendBox = document.getElementById("tm-pending-box");
       const pendings = data.pending_orders || [];
       pendBox.innerHTML = pendings.length
         ? `<table><thead><tr><th>Lệnh</th><th>Mã</th><th>SL</th><th>Giá tham chiếu</th><th>Lý do</th></tr></thead><tbody>` +
-          pendings.map(o => {
-            const actCls = o.action === "BUY" ? "color:var(--green)" : "color:var(--red)";
-            return `<tr><td style="${actCls};font-weight:700;">${o.action}</td><td><strong>${o.ticker}</strong></td><td>${Number(o.qty).toLocaleString("vi-VN")}</td><td>${Number(o.ref_price).toLocaleString("vi-VN")}</td><td style="font-size:11px;color:var(--text-muted);">${o.reason}</td></tr>`;
-          }).join("") + `</tbody></table>`
+        pendings.map(o => {
+          const actCls = o.action === "BUY" ? "color:var(--green)" : "color:var(--red)";
+          return `<tr><td style="${actCls};font-weight:700;">${o.action}</td><td><strong>${o.ticker}</strong></td><td>${Number(o.qty).toLocaleString("vi-VN")}</td><td>${Number(o.ref_price).toLocaleString("vi-VN")}</td><td style="font-size:11px;color:var(--text-muted);">${o.reason}</td></tr>`;
+        }).join("") + `</tbody></table>`
         : "Không có lệnh chờ nào cho phiên kế tiếp.";
 
       const trBox = document.getElementById("bt-trades-box");
       const trades = data.trades || [];
       trBox.innerHTML = trades.length
         ? `<div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-muted);">Nhật ký toàn bộ ${trades.length} lệnh đã xử lý (mới nhất ở trên)</div>` +
-          `<table><thead><tr><th>Ngày khớp</th><th>Lệnh</th><th>Trạng thái</th><th>Mã</th><th>SL</th><th>Giá khớp</th><th>Lãi/Lỗ</th><th>Chi tiết</th></tr></thead><tbody>` +
-          trades.map(t => {
-            const actCls = t.action === "BUY" ? "color:var(--green)" : "color:var(--red)";
-            const pnlTxt = t.action === "SELL" && (t.status === "FILLED" || t.status === "PARTIAL")
-              ? `${t.pnl >= 0 ? "+" : ""}${Number(t.pnl).toLocaleString("vi-VN")} đ (${t.pnl_pct >= 0 ? "+" : ""}${t.pnl_pct}%)` : "-";
-            const pnlCls = t.pnl > 0 ? "color:var(--green)" : (t.pnl < 0 ? "color:var(--red)" : "color:var(--text-muted)");
-            return `<tr>
+        `<table><thead><tr><th>Ngày khớp</th><th>Lệnh</th><th>Trạng thái</th><th>Mã</th><th>SL</th><th>Giá khớp</th><th>Lãi/Lỗ</th><th>Chi tiết</th></tr></thead><tbody>` +
+        trades.map(t => {
+          const actCls = t.action === "BUY" ? "color:var(--green)" : "color:var(--red)";
+          const pnlTxt = t.action === "SELL" && (t.status === "FILLED" || t.status === "PARTIAL")
+            ? `${t.pnl >= 0 ? "+" : ""}${Number(t.pnl).toLocaleString("vi-VN")} đ (${t.pnl_pct >= 0 ? "+" : ""}${t.pnl_pct}%)` : "-";
+          const pnlCls = t.pnl > 0 ? "color:var(--green)" : (t.pnl < 0 ? "color:var(--red)" : "color:var(--text-muted)");
+          return `<tr>
               <td>${t.date}</td>
               <td style="${actCls};font-weight:700;">${t.action}</td>
               <td>${_fillStatusBadge(t.status || "FILLED")}</td>
@@ -2325,7 +2673,7 @@
               <td style="${pnlCls}">${pnlTxt}</td>
               <td style="font-size:11px;color:var(--text-muted);">${t.reason}</td>
             </tr>`;
-          }).join("") + `</tbody></table>`
+        }).join("") + `</tbody></table>`
         : "Chưa có lệnh nào được xử lý.";
 
       if (data.status === "FINISHED" && tmAutoTimer) {
