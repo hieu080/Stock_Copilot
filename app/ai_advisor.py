@@ -885,9 +885,12 @@ def run_ai_paper_session(universe: Optional[List[Dict[str, Any]]] = None) -> Dic
         ret = (live_p - avg_p) / avg_p if avg_p > 0 else 0.0
         peak_ret = (peak_p - avg_p) / avg_p if avg_p > 0 else 0.0
 
+        cur_score = rec.get("score", 50) if rec else 50
         sell_reason = None
-        if ret <= STOP_LOSS_PCT:
-            sell_reason = f"Chạm ngưỡng cắt lỗ ({ret * 100:.2f}% <= {STOP_LOSS_PCT * 100:.0f}%)"
+        if ret <= -0.15:
+            sell_reason = f"Cắt lỗ cứng ({ret * 100:.2f}% <= -15%)"
+        elif ret <= STOP_LOSS_PCT and cur_score < 50:
+            sell_reason = f"Cắt lỗ kết hợp suy yếu ({ret * 100:.2f}%, điểm {cur_score} < 50)"
         elif peak_ret >= 0.10 and live_p <= peak_p * 0.94:
             sell_reason = f"Trailing Stop (-6% từ đỉnh {peak_p:,.0f}, lãi {ret * 100:+.2f}%)"
         elif peak_ret >= 0.08 and rec and live_p < rec.get("ma20", 0):
@@ -1638,9 +1641,12 @@ def step_time_machine(steps: int = 1) -> Dict[str, Any]:
                 if step_idx - int(pos["entry_step"]) < 3:
                     continue
                 sc = today_scores.get(tk)
+                cur_score = sc["score"] if sc else 50
                 sell_reason = None
-                if ret <= STOP_LOSS_PCT:
-                    sell_reason = f"Cắt lỗ ({ret * 100:.1f}%)"
+                if ret <= -0.15:
+                    sell_reason = f"Cắt lỗ cứng ({ret * 100:.1f}%)"
+                elif ret <= STOP_LOSS_PCT and cur_score < 50:
+                    sell_reason = f"Cắt lỗ suy yếu ({ret * 100:.1f}%, điểm {cur_score})"
                 elif peak_ret >= 0.10 and cur_p <= peak_p * 0.94:
                     sell_reason = f"Trailing Stop (-6% từ đỉnh, lãi {ret * 100:+.1f}%)"
                 elif peak_ret >= 0.08 and sc and cur_p < sc["ma20"]:
